@@ -456,11 +456,11 @@ textarea { resize: vertical; min-height: 76px; }
       <h2 style="font-size:17px;margin:0">Actions</h2>
       <span class="small muted" id="action-count"></span>
     </div>
-    <p class="hint">Fixes for the questions where AI doesn't name you yet. Add what you know, get a draft, check it, approve it, then publish it on your own site. Each published fix is re-tested at 14, 30, 60 and 90 days.</p>
+    <p class="hint">Fixes for the questions where AI doesn't name you yet. Add what you know, get a draft, check it, approve it, then publish it on your own site. Did one yourself? Tap “Mark done”. Each finished fix is re-tested at 14, 30, 60 and 90 days.</p>
     <div class="toolbar">
       <div class="seg" id="action-filter">
         <button type="button" data-f="todo" class="on">To do</button>
-        <button type="button" data-f="live">Published</button>
+        <button type="button" data-f="live">Done</button>
         <button type="button" data-f="all">All</button>
       </div>
     </div>
@@ -1065,7 +1065,7 @@ function renderWins() {
 function renderPipeline() {
   var s = (state.ov && state.ov.actions_summary) || {};
   var n = function (keys) { return keys.reduce(function (t, k) { return t + (Number(s[k]) || 0); }, 0); };
-  var items = [['To do', n(['recommended'])], ['Drafts', n(['drafting', 'drafted'])], ['Approved', n(['approved'])], ['Published', n(['published', 'retesting'])], ['Visibility up', n(['improved']), 'good'], ['No change yet', n(['no_change'])]];
+  var items = [['To do', n(['recommended'])], ['Drafts', n(['drafting', 'drafted'])], ['Approved', n(['approved'])], ['Done', n(['published', 'retesting'])], ['Visibility up', n(['improved']), 'good'], ['No change yet', n(['no_change'])]];
   var total = items.reduce(function (t, i) { return t + i[1]; }, 0);
   $('ov-pipeline').innerHTML = total ? '<div class="pipeline">' + items.map(function (i) { return '<div class="pipe' + (i[2] && i[1] ? ' ' + i[2] : '') + '"><b>' + i[1] + '</b><span>' + esc(i[0]) + '</span></div>'; }).join('') + '</div>'
     : '<div class="empty">No fixes yet. Tap “Fix it” on a question in the Opportunity queue.</div>';
@@ -1159,14 +1159,14 @@ function renderActions() {
   order.sort(function (x, y) { return ((promptById(y) || {}).opportunity || 0) - ((promptById(x) || {}).opportunity || 0); });
   var todo = all.filter(function (a) { return TODO_STATUSES.indexOf(a.status) >= 0; }).length;
   var live = all.filter(function (a) { return LIVE_STATUSES.indexOf(a.status) >= 0; }).length;
-  $('action-count').textContent = todo + ' to do · ' + live + ' published';
+  $('action-count').textContent = todo + ' to do · ' + live + ' done';
   $('action-list').innerHTML = order.length ? order.map(function (sid) { return actionGroup(sid, groups[sid].acts, groups[sid].refs); }).join('')
-    : '<div class="card empty"><h3>' + (f === 'live' ? 'Nothing published yet' : 'No fixes here yet') + '</h3><p>' +
-      (f === 'live' ? 'When you publish an approved fix, it shows up here with its re-test results.' : 'Tap “Fix it” on a question in the Opportunity queue (Overview tab) and Local Signal will work out what to change.') + '</p></div>';
+    : '<div class="card empty"><h3>' + (f === 'live' ? 'Nothing done yet' : 'No fixes here yet') + '</h3><p>' +
+      (f === 'live' ? 'When you mark a fix done, or publish an approved draft, it shows up here with its re-test results.' : 'Tap “Fix it” on a question in the Opportunity queue (Overview tab) and Local Signal will work out what to change.') + '</p></div>';
   bindActions($('action-list'));
 }
 function sharedRef(r) {
-  return '<div class="shared-ref"><span class="chip t1">Shared fix</span><span class="grow">' + esc(r.a.title) + ' <span class="muted">— listed under “' + esc(promptLabel(r.host)) + '”</span></span>' +
+  return '<div class="shared-ref"><span class="chip t1">Shared fix</span>' + (TODO_STATUSES.indexOf(r.a.status) < 0 ? statusTag(r.a) : '') + '<span class="grow">' + esc(r.a.title) + ' <span class="muted">— listed under “' + esc(promptLabel(r.host)) + '”</span></span>' +
     '<button class="btn-link" type="button" data-goto-act="' + esc(r.a.id) + '">Go to it</button></div>';
 }
 function actionGroup(sid, acts, refs) {
@@ -1188,6 +1188,7 @@ function actionGroup(sid, acts, refs) {
   return '<div class="act-group" id="ag-' + esc(sid) + '">' + head + acts.slice().sort(sortActs).map(function (a) { return actionCard(a, sid); }).join('') + refs.map(sharedRef).join('') + '</div>';
 }
 function statusTag(a) {
+  if (a.done_manually && (a.status === 'published' || a.status === 'retesting')) return '<span class="chip ok">Done</span>';
   var m = { recommended: ['To do', ''], drafting: ['Writing…', 't1'], drafted: ['Draft ready', 't1'], approved: ['Approved', 'ok'], published: ['Published', 'ok'], retesting: ['Re-testing', 'ok'], improved: ['Visibility up', 'ok'], no_change: ['No change yet', 'warn'], dismissed: ['Dismissed', ''] }[a.status] || [a.status, ''];
   return '<span class="chip ' + m[1] + '">' + esc(m[0]) + '</span>';
 }
@@ -1210,6 +1211,7 @@ function actionCard(a, hostSid) {
   var fmtBtn = d && d.status === 'ready' ? '<button class="btn btn-ghost btn-sm" type="button" data-toggle="formats" data-aid="' + esc(a.id) + '">' + (open === 'formats' ? 'Hide other formats' : 'Other formats') + '</button>' : '';
   if (a.status === 'recommended') {
     btns.push('<button class="btn btn-primary btn-sm" type="button" data-toggle="take" data-aid="' + esc(a.id) + '">' + (d ? 'Try again' : 'Write it') + '</button>');
+    btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="done" data-aid="' + esc(a.id) + '">' + (open === 'done' ? 'Cancel' : 'Mark done') + '</button>');
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-update="dismiss" data-aid="' + esc(a.id) + '">Not now</button>');
     if (d && d.status === 'failed') extra = '<p class="small" style="color:var(--red);margin:8px 0 0">Last draft didn’t finish: ' + esc(d.error || 'unknown error') + '</p>';
   } else if (a.status === 'drafting') {
@@ -1217,6 +1219,7 @@ function actionCard(a, hostSid) {
   } else if (a.status === 'drafted') {
     btns.push(draftBtn);
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="take" data-aid="' + esc(a.id) + '">Rewrite with new notes</button>');
+    btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="done" data-aid="' + esc(a.id) + '">' + (open === 'done' ? 'Cancel' : 'Mark done') + '</button>');
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-update="dismiss" data-aid="' + esc(a.id) + '">Not now</button>');
   } else if (a.status === 'approved') {
     btns.push('<button class="btn btn-primary btn-sm" type="button" data-toggle="publish" data-aid="' + esc(a.id) + '">Mark as published</button>');
@@ -1227,7 +1230,9 @@ function actionCard(a, hostSid) {
     extra = retestBlock(a);
     btns.push(draftBtn);
     btns.push(fmtBtn);
-    btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="publish" data-aid="' + esc(a.id) + '">Edit published details</button>');
+    if (a.done_manually) btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="done" data-aid="' + esc(a.id) + '">' + (open === 'done' ? 'Cancel' : 'Edit details') + '</button>');
+    else btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="publish" data-aid="' + esc(a.id) + '">Edit published details</button>');
+    if (a.done_manually && (a.status === 'published' || a.status === 'retesting')) btns.push('<button class="btn btn-ghost btn-sm" type="button" data-reopen="' + esc(a.id) + '">Not done yet</button>');
   } else if (a.status === 'dismissed') {
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-update="restore" data-aid="' + esc(a.id) + '">Restore</button>');
   }
@@ -1236,6 +1241,7 @@ function actionCard(a, hostSid) {
   else if (open === 'draft' && d && d.status === 'ready') panel = '<div class="box" data-draft-panel="' + esc(d.id) + '" data-aid="' + esc(a.id) + '"><div class="small muted">Loading draft…</div></div>';
   else if (open === 'formats' && d && d.status === 'ready') panel = '<div class="box" data-formats-panel="' + esc(d.id) + '" data-aid="' + esc(a.id) + '"><div class="small muted">Loading…</div></div>';
   else if (open === 'publish') panel = publishForm(a);
+  else if (open === 'done' && (TODO_STATUSES.indexOf(a.status) >= 0 || a.done_manually)) panel = doneForm(a);
   return '<div class="act' + (a.status === 'dismissed' ? ' dim' : '') + '" id="act-' + esc(a.id) + '">' + chips +
     '<div class="act-title">' + esc(a.title) + '</div>' + (a.why ? '<p class="act-why">' + esc(a.why) + '</p>' : '') + target + extra +
     (btns.filter(Boolean).length ? '<div class="act-buttons">' + btns.join('') + '</div>' : '') + panel + '</div>';
@@ -1255,7 +1261,8 @@ function retestBlock(a) {
   }).join('');
   var verdict = a.status === 'improved' ? '<p style="margin:8px 0 0;color:var(--green);font-weight:600">Visibility increased after these changes.</p>'
     : a.status === 'no_change' ? '<p style="margin:8px 0 0;color:var(--orange);font-weight:600">No change in AI answers yet after these changes.</p>' : '';
-  return '<div class="box"><div class="small">Published ' + esc(fmtDay(a.published_at)) + (a.published_url ? ' · <a href="' + esc(a.published_url) + '" target="_blank" rel="noopener">' + esc(a.published_url.replace(/^https?:\/\/(www\.)?/, '')) + '</a>' : '') + '</div>' +
+  return '<div class="box"><div class="small">' + (a.done_manually ? 'Done ' : 'Published ') + esc(fmtDay(a.published_at)) + (a.published_url ? ' · <a href="' + esc(a.published_url) + '" target="_blank" rel="noopener">' + esc(a.published_url.replace(/^https?:\/\/(www\.)?/, '')) + '</a>' : '') + '</div>' +
+    (a.done_note ? '<div class="small" style="margin-top:4px">' + esc(a.done_note) + '</div>' : '') +
     '<div class="small muted">Before: ' + esc(named(b)) + '</div>' + verdict + '<ul class="checks">' + rows + '</ul></div>';
 }
 function takeField(a, key, label, help, ph) {
@@ -1286,6 +1293,18 @@ function publishForm(a) {
     '<div class="form-group"><label>Date it went live</label><input type="date" data-pub="date" value="' + esc(dateVal) + '" max="' + esc(todayLocal()) + '"></div></div>' +
     '<p class="help" style="margin:0 0 12px">Local Signal saves today’s AI answers as the “before” and re-tests this question at 14, 30, 60 and 90 days.</p>' +
     '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-pubsave="' + esc(a.id) + '">Save</button><button class="btn btn-ghost btn-sm" type="button" data-close="' + esc(a.id) + '">Cancel</button></div></div>';
+}
+function doneForm(a) {
+  var urlVal = a.published_url || a.target_url || '';
+  var dateVal = a.published_at ? String(a.published_at).slice(0, 10) : todayLocal();
+  var editing = !!a.done_manually;
+  return '<div class="box" data-done="' + esc(a.id) + '"><p class="small" style="margin:0 0 12px">' +
+    (editing ? 'Change what you did or when.' : 'Did this yourself? Mark it done so it leaves your to-do list. Local Signal saves today’s AI answers as the “before” and re-tests at 14, 30, 60 and 90 days, so you’ll see whether it changed anything.') + '</p>' +
+    '<div class="form-grid">' +
+    '<div class="form-group"><label>Date you did it</label><input type="date" data-dn="date" value="' + esc(dateVal) + '" max="' + esc(todayLocal()) + '"></div>' +
+    '<div class="form-group"><label>Link (optional)</label><input type="url" inputmode="url" data-dn="url" value="' + esc(urlVal) + '" placeholder="The page or profile you changed"></div></div>' +
+    '<div class="form-group"><label>What you did (optional)</label><textarea rows="3" data-dn="note" placeholder="e.g. Claimed my HomeLight and Zillow profiles.">' + esc(a.done_note || '') + '</textarea></div>' +
+    '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-donesave="' + esc(a.id) + '">' + (editing ? 'Save' : 'Mark done') + '</button><button class="btn btn-ghost btn-sm" type="button" data-close="' + esc(a.id) + '">Cancel</button></div></div>';
 }
 
 function bindActions(root) {
@@ -1349,6 +1368,31 @@ function bindActions(root) {
         toast('Saved. Re-tests are scheduled.', 4000);
         await loadActions(); refreshOverview().catch(function () {});
       } catch (e) { b.disabled = false; fail('Could not save: ')(e); }
+    });
+  });
+  root.querySelectorAll('[data-donesave]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var id = b.dataset.donesave, box = root.querySelector('[data-done="' + id + '"]');
+      var a = (state.actions || []).filter(function (x) { return x.id === id; })[0] || {};
+      b.disabled = true;
+      try {
+        await api('action_update', null, { id: id, op: 'done', published_at: box.querySelector('[data-dn="date"]').value, published_url: box.querySelector('[data-dn="url"]').value.trim(), note: box.querySelector('[data-dn="note"]').value });
+        state.actOpen[id] = null;
+        toast(a.done_manually ? 'Saved' : 'Marked done. Re-tests are scheduled.', 4000);
+        await loadActions(); refreshOverview().catch(function () {});
+      } catch (e) { b.disabled = false; fail('Could not save: ')(e); }
+    });
+  });
+  root.querySelectorAll('[data-reopen]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var id = b.dataset.reopen;
+      if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Move back to to-do?'; b.style.color = 'var(--red)'; setTimeout(function () { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Not done yet'; b.style.color = ''; } }, 3500); return; }
+      b.disabled = true;
+      try {
+        await api('action_update', null, { id: id, op: 'reopen' });
+        toast('Back on your to-do list');
+        await loadActions(); refreshOverview().catch(function () {});
+      } catch (e) { b.disabled = false; fail('Could not update: ')(e); }
     });
   });
   root.querySelectorAll('[data-draft-panel]').forEach(function (el) {
