@@ -512,6 +512,25 @@ textarea { resize: vertical; min-height: 76px; }
       <div class="form-actions"><button class="btn btn-primary" type="submit" id="biz-save">Save profile</button><span class="small muted" id="biz-saved"></span></div>
     </form>
 
+    <div class="card" id="voice-card">
+      <div class="card-head"><p class="card-title">Your voice</p><p class="card-sub" id="voice-sub">Used in every draft</p></div>
+      <p class="hint" style="margin-bottom:12px">Every draft Local Signal writes for you starts from this, so it sounds like you and not like a directory. Write it the way you talk. Fill in what you can and add more any time.<span class="fh-note" hidden> Keep it Fair Housing safe: describe homes and places, not who should live there.</span></p>
+      <div class="form-grid">
+        <div class="form-group full"><label for="v-about">About you, in your own words</label><textarea id="v-about" rows="7" maxlength="10000" data-voice="voice_about" placeholder="e.g. I moved to St. Johns County in 2014 and have helped relocation buyers find the right community ever since. Before real estate I…"></textarea><p class="help"><span data-count></span>Your story, how long you’ve done this, who you help and what makes you different.</p></div>
+        <div class="form-group full"><label for="v-style">How you sound</label><textarea id="v-style" rows="7" maxlength="10000" data-voice="voice_style" placeholder="e.g. Straight talk, short sentences, no sales fluff. I say “here’s the honest answer” a lot.&#10;&#10;Then paste a few emails, posts or video scripts you wrote."></textarea><p class="help"><span data-count></span>Your tone and the phrases you use. Pasting things you’ve actually written is the best guide.</p></div>
+        <div class="form-group full"><label for="v-advice">What you tell every client</label><textarea id="v-advice" rows="6" maxlength="10000" data-voice="voice_advice" placeholder="e.g. Get pre-approved with a local lender before you tour. Never waive the inspection on a resale. Price insurance before you fall for a house."></textarea><p class="help"><span data-count></span>Your standing advice and opinions, the things you say again and again.</p></div>
+        <div class="form-group full"><label for="v-avoid">Never say</label><textarea id="v-avoid" rows="3" maxlength="10000" data-voice="voice_avoid" placeholder="e.g. Don’t call any community “the best”. Don’t name builders. No “dream home” or “nestled”."></textarea><p class="help"><span data-count></span>Words, claims or topics to keep out of anything written for you.</p></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary btn-sm" type="button" id="voice-save">Save your voice</button><span class="small muted" id="voice-saved"></span></div>
+    </div>
+
+    <div class="card" id="takes-card">
+      <div class="card-head"><p class="card-title">Your take on each community</p><p class="card-sub">Used when a fix is about that community</p></div>
+      <p class="hint" style="margin-bottom:12px">What it’s really like to own there, what you tell buyers and sellers about it, what people get wrong, what you’ve seen first-hand. A few sentences each is plenty.<span class="fh-note" hidden> Describe the place (homes, prices, fees, commutes, amenities), not who it suits.</span></p>
+      <div id="take-list"></div>
+      <div class="form-actions"><button class="btn btn-primary btn-sm" type="button" id="takes-save">Save your takes</button><span class="small muted" id="takes-saved"></span></div>
+    </div>
+
     <div class="card" id="site-card">
       <div class="card-head"><p class="card-title">Your website</p><p class="card-sub" id="site-sub"></p></div>
       <p class="hint" style="margin-bottom:12px">Local Signal reads your posts and pages and matches them to each prompt, so you can see which questions you already answer and which still need a page.</p>
@@ -1277,9 +1296,14 @@ function takeForm(a) {
     state.takes[a.id] = Object.assign({}, prev || {});
   }
   var content = CONTENT_ACTIONS.indexOf(a.type) >= 0;
-  return '<div class="box" data-take="' + esc(a.id) + '"><p class="small" style="margin:0 0 12px">Your first-hand knowledge is what makes AI quote you instead of a directory. A sentence or two each is plenty. The draft never invents numbers; it leaves a blank for you to fill instead.</p>' +
+  var v = voiceFor(a);
+  var voiceLine = v.has || v.names.length
+    ? '<p class="small voice-line" style="margin:0 0 10px"><strong>Written in your voice</strong>' + (v.names.length ? ', with your take on ' + esc(v.names.join(' and ')) : '') + '. <button class="btn-link" type="button" data-goto-voice>Edit your voice</button></p>'
+    : '<p class="small voice-line" style="margin:0 0 10px">Tip: fill in <button class="btn-link" type="button" data-goto-voice>Your voice</button> on the Business tab and every draft will sound like you.</p>';
+  return '<div class="box" data-take="' + esc(a.id) + '">' + voiceLine + '<p class="small" style="margin:0 0 12px">' +
+    (v.usable ? 'Anything specific to this fix makes it stronger, but it’s optional now. The draft never invents numbers; it leaves a blank for you to fill instead.' : 'Your first-hand knowledge is what makes AI quote you instead of a directory. A sentence or two each is plenty. The draft never invents numbers; it leaves a blank for you to fill instead.') + '</p>' +
     takeField(a, 'advice', content ? 'What do you tell clients about this?' : 'What should people know about you here?', '', content ? 'e.g. Most of my Nocatee buyers end up choosing resale because lot premiums and upgrades add up fast.' : 'e.g. We specialize in relocation buyers moving to Nocatee and St. Johns County.') +
-    takeField(a, 'example', 'A real example (no client names)', '', 'e.g. A family relocating from Chicago saved on closing costs by using a builder incentive.') +
+    takeField(a, 'example', 'A real example (no client names)', '', 'e.g. A buyer relocating from Chicago saved on closing costs by using a builder incentive.') +
     takeField(a, 'numbers', 'Numbers you know first-hand', 'Only numbers you’re confident in. Leave blank if unsure.', 'e.g. Upgrades usually add $40k–$80k on new builds here.') +
     takeField(a, 'avoid', 'Anything to avoid saying (optional)', '', 'e.g. Don’t name specific builders.') +
     '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-write="' + esc(a.id) + '">Write the draft</button><button class="btn btn-ghost btn-sm" type="button" data-close="' + esc(a.id) + '">Cancel</button></div></div>';
@@ -1348,7 +1372,8 @@ function bindActions(root) {
   root.querySelectorAll('[data-write]').forEach(function (b) {
     b.addEventListener('click', async function () {
       var id = b.dataset.write, t = state.takes[id] || {};
-      if (!String(t.advice || '').trim() && !String(t.example || '').trim() && !String(t.numbers || '').trim()) { toast('Add at least one thing you know first-hand so the draft isn’t generic.', 4500); return; }
+      var a0 = (state.actions || []).filter(function (x) { return x.id === id; })[0] || {};
+      if (!voiceFor(a0).usable && !String(t.advice || '').trim() && !String(t.example || '').trim() && !String(t.numbers || '').trim()) { toast('Add at least one thing you know first-hand, or fill in Your voice on the Business tab, so the draft isn’t generic.', 5000); return; }
       b.disabled = true; b.textContent = 'Starting…';
       try {
         await api('draft_start', null, { action_id: id, local_take: t }, 40000);
@@ -1403,6 +1428,7 @@ function bindActions(root) {
     var a = (state.actions || []).filter(function (x) { return x.id === el.dataset.aid; })[0];
     if (a) fillFormatsPanel(el, a);
   });
+  root.querySelectorAll('[data-goto-voice]').forEach(function (b) { b.addEventListener('click', gotoVoice); });
   root.querySelectorAll('[data-goto-act]').forEach(function (b) {
     b.addEventListener('click', function () { var el = $('act-' + b.dataset.gotoAct); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   });
@@ -1700,6 +1726,9 @@ function renderBusiness() {
   $('biz-save').textContent = state.newBiz ? 'Create business' : 'Save profile';
   $('markets-card').hidden = state.newBiz;
   $('site-card').hidden = state.newBiz;
+  $('voice-card').hidden = state.newBiz;
+  $('takes-card').hidden = state.newBiz;
+  renderVoice();
   $('biz-saved').textContent = b.updated_at ? 'Last saved ' + fmtDate(b.updated_at, true) : '';
 }
 $('biz-form').addEventListener('submit', async function (e) {
@@ -1722,6 +1751,79 @@ $('biz-form').addEventListener('submit', async function (e) {
 });
 $('new-biz-btn').addEventListener('click', function () { state.newBiz = true; renderBusiness(); $('b-name').focus(); });
 
+/* ---------- the owner's voice ---------- */
+var VOICE_KEYS = ['voice_about', 'voice_style', 'voice_advice', 'voice_avoid'];
+function fmtCount(n, max) { return n.toLocaleString() + ' / ' + max.toLocaleString() + ' characters. '; }
+function countFor(el) { var c = el.parentNode.querySelector('[data-count]'); if (c) c.textContent = el.value.length ? fmtCount(el.value.length, Number(el.maxLength)) : ''; }
+function isRealEstate() { var b = state.biz || {}; return b.compliance_profile === 'real_estate' || b.category === 'real_estate'; }
+function renderVoice() {
+  var b = state.newBiz ? {} : (state.biz || {});
+  document.querySelectorAll('[data-voice]').forEach(function (el) { el.value = b[el.dataset.voice] || ''; countFor(el); });
+  document.querySelectorAll('.fh-note').forEach(function (el) { el.hidden = !isRealEstate(); });
+  $('voice-saved').textContent = '';
+}
+document.querySelectorAll('[data-voice]').forEach(function (el) {
+  el.addEventListener('input', function () { countFor(el); $('voice-saved').textContent = 'Unsaved changes'; });
+});
+$('voice-save').addEventListener('click', async function () {
+  if (!state.biz) return;
+  var body = { id: state.biz.id };
+  document.querySelectorAll('[data-voice]').forEach(function (el) { body[el.dataset.voice] = el.value.trim(); });
+  var btn = this; btn.disabled = true;
+  try {
+    await api('save_business', null, body);
+    VOICE_KEYS.forEach(function (k) { state.biz[k] = body[k] || null; });
+    $('voice-saved').textContent = 'Saved. New drafts will use it.';
+    toast('Your voice is saved');
+  } catch (e) { fail('Could not save: ')(e); }
+  finally { btn.disabled = false; }
+});
+function sortedMarkets() { return state.markets.slice().sort(function (a, b) { return a.tier - b.tier || a.name.localeCompare(b.name); }); }
+function renderTakes() {
+  var keep = {};
+  $('take-list').querySelectorAll('textarea[data-mid]').forEach(function (el) { keep[el.dataset.mid] = el.value; });
+  var ms = sortedMarkets();
+  $('take-list').innerHTML = ms.length ? '<div class="form-grid">' + ms.map(function (m) {
+    var v = keep[m.id] != null ? keep[m.id] : (m.owner_take || '');
+    return '<div class="form-group full"><label for="t-' + esc(m.id) + '">' + esc(m.name) + ' <span class="chip t' + m.tier + '">T' + m.tier + '</span></label>' +
+      '<textarea id="t-' + esc(m.id) + '" data-mid="' + esc(m.id) + '" rows="4" maxlength="5000" placeholder="Your take on ' + esc(m.name) + ': what owning there is like, what you tell buyers and sellers, what people get wrong.">' + esc(v) + '</textarea>' +
+      '<p class="help"><span data-count></span></p></div>';
+  }).join('') + '</div>' : '<div class="small muted">Add a market below and a box for it will appear here.</div>';
+  $('take-list').querySelectorAll('textarea[data-mid]').forEach(function (el) {
+    countFor(el);
+    el.addEventListener('input', function () { countFor(el); $('takes-saved').textContent = 'Unsaved changes'; });
+  });
+  $('takes-save').hidden = !ms.length;
+}
+$('takes-save').addEventListener('click', async function () {
+  var changed = [];
+  $('take-list').querySelectorAll('textarea[data-mid]').forEach(function (el) {
+    var m = state.markets.filter(function (x) { return x.id === el.dataset.mid; })[0];
+    if (m && (m.owner_take || '') !== el.value.trim()) changed.push({ id: m.id, owner_take: el.value.trim() });
+  });
+  if (!changed.length) { $('takes-saved').textContent = 'Nothing new to save'; return; }
+  var btn = this; btn.disabled = true;
+  try {
+    await api('save_market_takes', null, { business_id: state.bizId, takes: changed });
+    changed.forEach(function (c) { state.markets.forEach(function (m) { if (m.id === c.id) m.owner_take = c.owner_take || null; }); });
+    $('takes-saved').textContent = 'Saved ' + changed.length + (changed.length === 1 ? ' community' : ' communities') + '. New drafts will use them.';
+    toast('Your takes are saved');
+  } catch (e) { fail('Could not save: ')(e); }
+  finally { btn.disabled = false; }
+});
+// Which of the owner's community takes a fix will use: its question's market plus any community it names.
+function placeKeyJs(s) { return ' ' + String(s || '').toLowerCase().replace(/\bsaint\b/g, 'st').replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
+function voiceFor(a) {
+  var b = state.biz || {};
+  var has = VOICE_KEYS.slice(0, 3).some(function (k) { return String(b[k] || '').trim(); });
+  var text = placeKeyJs([a.prompt, a.title, a.why, a.target_url].join(' '));
+  var names = sortedMarkets().filter(function (m) { return String(m.owner_take || '').trim() && (m.id === a.market_id || text.indexOf(placeKeyJs(m.name)) >= 0); })
+    .sort(function (x, y) { return (y.id === a.market_id) - (x.id === a.market_id); }).map(function (m) { return m.name; });
+  var anyTake = state.markets.some(function (m) { return String(m.owner_take || '').trim(); });
+  return { has: has, names: names, usable: has || anyTake };
+}
+function gotoVoice() { showTab('business'); setTimeout(function () { var c = $('voice-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
+
 function renderMarkets() {
   var ms = state.markets.slice().sort(function (a, b) { return a.tier - b.tier || a.name.localeCompare(b.name); });
   $('market-list').innerHTML = ms.length ? ms.map(function (m) {
@@ -1729,6 +1831,7 @@ function renderMarkets() {
       '<select aria-label="Tier for ' + esc(m.name) + '" data-tier>' + [1, 2, 3].map(function (t) { return opt(t, 'Tier ' + t, m.tier); }).join('') + '</select>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-del>Remove</button></div>';
   }).join('') : '<div class="small muted">No markets yet.</div>';
+  renderTakes();
   $('market-list').querySelectorAll('.market-row').forEach(function (row) {
     var id = row.dataset.mid, m = state.markets.filter(function (x) { return x.id === id; })[0];
     row.querySelector('[data-tier]').addEventListener('change', async function () {
