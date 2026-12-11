@@ -315,6 +315,61 @@ textarea { resize: vertical; min-height: 76px; }
   .pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kv { grid-template-columns: minmax(0, 1fr); gap: 2px; } .kv dd { margin-bottom: 8px; }
 }
+/* ---------- knowledge base ---------- */
+.kb-nav { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin: 0 0 14px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.kb-nav::-webkit-scrollbar { display: none; }
+.kb-nav button { flex: 0 0 auto; background: var(--bg-input); border: 1px solid var(--border); color: var(--fg-muted); border-radius: 99px; padding: 7px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; font-family: inherit; }
+.kb-nav button.on { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+.kb-nav .n { font-weight: 400; margin-left: 6px; opacity: 0.85; }
+.kb-nav .due { background: var(--orange); color: var(--on-accent); border-radius: 99px; padding: 0 7px; margin-left: 6px; font-size: 12px; }
+.kb-item { border-top: 1px solid var(--border); }
+.kb-item:first-of-type { border-top: 0; }
+.kb-item.indent1 .kb-row-btn { padding-left: 16px; }
+.kb-item.indent2 .kb-row-btn { padding-left: 32px; }
+.kb-row-btn { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; background: none; border: 0; color: inherit; font: inherit; text-align: left; padding: 12px 0; cursor: pointer; min-width: 0; }
+.kb-row-name { font-weight: 600; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+.kb-row-name .chip { margin-left: 6px; vertical-align: 1px; }
+.kb-row-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.kb-meter { width: 48px; height: 4px; background: var(--bg-input); border-radius: 2px; overflow: hidden; }
+.kb-meter span { display: block; height: 100%; background: var(--green); }
+.kb-edit { padding: 0 0 16px; }
+.kb-group { border-top: 1px solid var(--border); }
+.kb-group > summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 10px 0; list-style-position: inside; }
+.kb-foot { margin-top: 6px; gap: 10px; flex-wrap: wrap; }
+.kb-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.kb-row-main { min-width: 0; flex: 1 1 220px; overflow-wrap: anywhere; }
+.kb-row-btns { display: flex; gap: 14px; flex-shrink: 0; }
+.btn-link.danger { color: var(--red); }
+.kb-rec { border-top: 1px solid var(--border); padding: 12px 0; min-width: 0; }
+.kb-rec-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.kb-rec-title { font-weight: 600; font-size: 14px; overflow-wrap: anywhere; }
+.kb-rec-text { font-size: 13px; color: var(--fg-muted); margin: 6px 0 0; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.kb-rule { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--border); }
+.kb-rule input[type="checkbox"] { width: 20px; height: 20px; margin-top: 10px; accent-color: var(--accent); }
+.kb-rule textarea { min-height: 44px; }
+.kb-srcs { margin-top: 6px; font-size: 12px; color: var(--fg-muted); }
+.kb-src { display: inline-block; font-size: 12px; color: var(--accent); background: var(--accent-dim); border-radius: 99px; padding: 2px 8px; margin: 4px 4px 0 0; overflow-wrap: anywhere; }
+.kb-sug { border: 1px dashed var(--accent); border-radius: var(--radius); padding: 12px; margin-top: 10px; background: var(--bg-raised); min-width: 0; }
+.kb-sug textarea { margin: 8px 0; }
+.kb-warn { color: var(--orange); }
+.kb-used { padding: 8px 0; border-top: 1px solid var(--border); min-width: 0; overflow-wrap: anywhere; }
+.kb-used .chip { margin-left: 6px; }
+.kb-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin: 4px 0 12px; cursor: pointer; }
+.kb-check input { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; accent-color: var(--accent); }
+.kb-added { border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; margin: 8px 0; font-size: 13px; }
+#kb-root .ql-toolbar.ql-snow { border: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; background: var(--bg-input); }
+#kb-root .ql-container.ql-snow { border: 1px solid var(--border); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); background: var(--bg-input); font-family: inherit; font-size: 16px; }
+#kb-root .ql-editor { min-height: 340px; max-height: 70vh; color: var(--fg); line-height: 1.6; }
+#kb-root .ql-editor.ql-blank::before { color: var(--fg-dim); font-style: normal; }
+#kb-root .ql-snow .ql-stroke { stroke: var(--fg-muted); }
+#kb-root .ql-snow .ql-fill { fill: var(--fg-muted); }
+#kb-root .ql-snow .ql-picker { color: var(--fg-muted); }
+#kb-root .ql-snow .ql-picker-options { background: var(--bg-raised); border-color: var(--border); }
+#kb-root .ql-snow button:hover .ql-stroke, #kb-root .ql-snow .ql-active .ql-stroke { stroke: var(--accent); }
+#kb-root .ql-snow button:hover .ql-fill, #kb-root .ql-snow .ql-active .ql-fill { fill: var(--accent); }
+#kb-root .ql-snow .ql-tooltip { background: var(--bg-raised); color: var(--fg); border-color: var(--border); box-shadow: var(--shadow); z-index: 5; }
+#kb-root .ql-snow .ql-tooltip input[type=text] { background: var(--bg-input); color: var(--fg); border-color: var(--border); }
+#kb-root .ql-snow a { color: var(--accent); }
 </style>
 </head>
 <body>
@@ -487,7 +542,8 @@ textarea { resize: vertical; min-height: 76px; }
       <h2 style="font-size:17px;margin:0" id="biz-heading">Entity profile</h2>
       <button class="btn btn-ghost btn-sm" type="button" id="new-biz-btn">+ Add business</button>
     </div>
-    <p class="hint">This is how Local Signal recognizes you in AI answers and what it uses when it writes recommendations and content.</p>
+    <div class="kb-nav" id="kb-nav" role="tablist" aria-label="Business sections" hidden></div>
+    <p class="hint" id="biz-hint">This is how Local Signal recognizes you in AI answers and what it uses when it writes recommendations and content.</p>
     <form class="card" id="biz-form" autocomplete="off">
       <div class="form-grid">
         <p class="section-label">Identity</p>
@@ -512,25 +568,6 @@ textarea { resize: vertical; min-height: 76px; }
       <div class="form-actions"><button class="btn btn-primary" type="submit" id="biz-save">Save profile</button><span class="small muted" id="biz-saved"></span></div>
     </form>
 
-    <div class="card" id="voice-card">
-      <div class="card-head"><p class="card-title">Your voice</p><p class="card-sub" id="voice-sub">Used in every draft</p></div>
-      <p class="hint" style="margin-bottom:12px">Every draft Local Signal writes for you starts from this, so it sounds like you and not like a directory. Write it the way you talk. Fill in what you can and add more any time.<span class="fh-note" hidden> Keep it Fair Housing safe: describe homes and places, not who should live there.</span></p>
-      <div class="form-grid">
-        <div class="form-group full"><label for="v-about">About you, in your own words</label><textarea id="v-about" rows="7" maxlength="10000" data-voice="voice_about" placeholder="e.g. I moved to St. Johns County in 2014 and have helped relocation buyers find the right community ever since. Before real estate I…"></textarea><p class="help"><span data-count></span>Your story, how long you’ve done this, who you help and what makes you different.</p></div>
-        <div class="form-group full"><label for="v-style">How you sound</label><textarea id="v-style" rows="7" maxlength="10000" data-voice="voice_style" placeholder="e.g. Straight talk, short sentences, no sales fluff. I say “here’s the honest answer” a lot.&#10;&#10;Then paste a few emails, posts or video scripts you wrote."></textarea><p class="help"><span data-count></span>Your tone and the phrases you use. Pasting things you’ve actually written is the best guide.</p></div>
-        <div class="form-group full"><label for="v-advice">What you tell every client</label><textarea id="v-advice" rows="6" maxlength="10000" data-voice="voice_advice" placeholder="e.g. Get pre-approved with a local lender before you tour. Never waive the inspection on a resale. Price insurance before you fall for a house."></textarea><p class="help"><span data-count></span>Your standing advice and opinions, the things you say again and again.</p></div>
-        <div class="form-group full"><label for="v-avoid">Never say</label><textarea id="v-avoid" rows="3" maxlength="10000" data-voice="voice_avoid" placeholder="e.g. Don’t call any community “the best”. Don’t name builders. No “dream home” or “nestled”."></textarea><p class="help"><span data-count></span>Words, claims or topics to keep out of anything written for you.</p></div>
-      </div>
-      <div class="form-actions"><button class="btn btn-primary btn-sm" type="button" id="voice-save">Save your voice</button><span class="small muted" id="voice-saved"></span></div>
-    </div>
-
-    <div class="card" id="takes-card">
-      <div class="card-head"><p class="card-title">Your take on each community</p><p class="card-sub">Used when a fix is about that community</p></div>
-      <p class="hint" style="margin-bottom:12px">What it’s really like to own there, what you tell buyers and sellers about it, what people get wrong, what you’ve seen first-hand. A few sentences each is plenty.<span class="fh-note" hidden> Describe the place (homes, prices, fees, commutes, amenities), not who it suits.</span></p>
-      <div id="take-list"></div>
-      <div class="form-actions"><button class="btn btn-primary btn-sm" type="button" id="takes-save">Save your takes</button><span class="small muted" id="takes-saved"></span></div>
-    </div>
-
     <div class="card" id="site-card">
       <div class="card-head"><p class="card-title">Your website</p><p class="card-sub" id="site-sub"></p></div>
       <p class="hint" style="margin-bottom:12px">Local Signal reads your posts and pages and matches them to each prompt, so you can see which questions you already answer and which still need a page.</p>
@@ -552,6 +589,7 @@ textarea { resize: vertical; min-height: 76px; }
         <button class="btn btn-ghost btn-sm" type="button" id="m-add">Add</button>
       </div>
     </div>
+    <div id="kb-root" hidden></div>
   </div>
 
   <!-- ===== Settings ===== -->
@@ -629,8 +667,9 @@ function tierChip(m) { return m ? '<span class="chip t' + m.tier + '">' + esc(m.
 function AuthError() { this.message = 'locked'; }
 AuthError.prototype = Object.create(Error.prototype);
 
-async function api(action, params, body, timeoutMs) {
-  var url = API + '?action=' + encodeURIComponent(action);
+function api(action, params, body, timeoutMs) { return callApi(API, action, params, body, timeoutMs); }
+async function callApi(base, action, params, body, timeoutMs) {
+  var url = base + '?action=' + encodeURIComponent(action);
   if (params) Object.keys(params).forEach(function (k) { if (params[k] != null) url += '&' + k + '=' + encodeURIComponent(params[k]); });
   var opts = { headers: { 'Content-Type': 'application/json', 'x-passcode': state.passcode } };
   if (body) { opts.method = 'POST'; opts.body = JSON.stringify(body); }
@@ -719,12 +758,14 @@ $('biz-switch').addEventListener('change', function () {
 
 async function loadAll() {
   hideError();
+  if (state.kb && state.kb.bizId !== state.bizId) state.kb = null;
   if (!state.bizId) { renderNoBusiness(); return; }
   var res = await Promise.all([api('load_business', { id: state.bizId }), api('load_overview', { business_id: state.bizId }), api('load_keys'), api('list_actions', { business_id: state.bizId })]);
   state.biz = res[0].data; state.markets = res[0].markets || [];
   state.ov = res[1];
   state.actions = res[3].data || [];
   renderBusiness(); renderMarkets(); renderOverview(); renderPrompts(); renderCompetitors(); renderSchedule(); renderKeys(res[2].data || []); renderSite(); renderActions(); syncActionPoll();
+  loadKb();
   if (state.ov.running && !pollTimer) startPolling(state.ov.running.id, true);
 }
 function renderNoBusiness() {
@@ -1229,15 +1270,18 @@ function actionCard(a, hostSid) {
   var draftBtn = d && d.status === 'ready' ? '<button class="btn btn-ghost btn-sm" type="button" data-toggle="draft" data-aid="' + esc(a.id) + '">' + (open === 'draft' ? 'Hide draft' : 'Open draft') + '</button>' : '';
   var fmtBtn = d && d.status === 'ready' ? '<button class="btn btn-ghost btn-sm" type="button" data-toggle="formats" data-aid="' + esc(a.id) + '">' + (open === 'formats' ? 'Hide other formats' : 'Other formats') + '</button>' : '';
   if (a.status === 'recommended') {
-    btns.push('<button class="btn btn-primary btn-sm" type="button" data-toggle="take" data-aid="' + esc(a.id) + '">' + (d ? 'Try again' : 'Write it') + '</button>');
+    if (!d && kbHasFirsthand()) {
+      btns.push('<button class="btn btn-primary btn-sm" type="button" data-quickdraft="' + esc(a.id) + '">Generate draft</button>');
+      btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="take" data-aid="' + esc(a.id) + '">' + (open === 'take' ? 'Hide answers' : 'Review answers first') + '</button>');
+    } else btns.push('<button class="btn btn-primary btn-sm" type="button" data-toggle="take" data-aid="' + esc(a.id) + '">' + (d ? 'Try again' : 'Write it') + '</button>');
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="done" data-aid="' + esc(a.id) + '">' + (open === 'done' ? 'Cancel' : 'Mark done') + '</button>');
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-update="dismiss" data-aid="' + esc(a.id) + '">Not now</button>');
     if (d && d.status === 'failed') extra = '<p class="small" style="color:var(--red);margin:8px 0 0">Last draft didn’t finish: ' + esc(d.error || 'unknown error') + '</p>';
   } else if (a.status === 'drafting') {
-    extra = '<div class="scan-status" style="margin:12px 0 0"><div class="spinner"></div><span>Writing the draft from your notes. Usually 1–2 minutes; you can leave this page.</span></div>';
+    extra = '<div class="scan-status" style="margin:12px 0 0"><div class="spinner"></div><span>Writing the draft from your notes and knowledge base. Usually 1–2 minutes; you can leave this page.</span></div>';
   } else if (a.status === 'drafted') {
     btns.push(draftBtn);
-    btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="take" data-aid="' + esc(a.id) + '">Rewrite with new notes</button>');
+    btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="take" data-aid="' + esc(a.id) + '">Write it again</button>');
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="done" data-aid="' + esc(a.id) + '">' + (open === 'done' ? 'Cancel' : 'Mark done') + '</button>');
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-update="dismiss" data-aid="' + esc(a.id) + '">Not now</button>');
   } else if (a.status === 'approved') {
@@ -1283,30 +1327,6 @@ function retestBlock(a) {
   return '<div class="box"><div class="small">' + (a.done_manually ? 'Done ' : 'Published ') + esc(fmtDay(a.published_at)) + (a.published_url ? ' · <a href="' + esc(a.published_url) + '" target="_blank" rel="noopener">' + esc(a.published_url.replace(/^https?:\/\/(www\.)?/, '')) + '</a>' : '') + '</div>' +
     (a.done_note ? '<div class="small" style="margin-top:4px">' + esc(a.done_note) + '</div>' : '') +
     '<div class="small muted">Before: ' + esc(named(b)) + '</div>' + verdict + '<ul class="checks">' + rows + '</ul></div>';
-}
-function takeField(a, key, label, help, ph) {
-  var t = state.takes[a.id] || {};
-  return '<div class="form-group"><label>' + esc(label) + '</label><textarea rows="3" data-take-f="' + key + '" placeholder="' + esc(ph) + '">' + esc(t[key] || '') + '</textarea>' + (help ? '<p class="help">' + esc(help) + '</p>' : '') + '</div>';
-}
-function takeForm(a) {
-  if (!state.takes[a.id]) {
-    // Start from the notes used last time, for this fix or another fix on the same question.
-    var prev = a.draft && a.draft.local_take;
-    if (!prev) (state.actions || []).forEach(function (x) { if (!prev && x.scenario_id === a.scenario_id && x.draft && x.draft.local_take) prev = x.draft.local_take; });
-    state.takes[a.id] = Object.assign({}, prev || {});
-  }
-  var content = CONTENT_ACTIONS.indexOf(a.type) >= 0;
-  var v = voiceFor(a);
-  var voiceLine = v.has || v.names.length
-    ? '<p class="small voice-line" style="margin:0 0 10px"><strong>Written in your voice</strong>' + (v.names.length ? ', with your take on ' + esc(v.names.join(' and ')) : '') + '. <button class="btn-link" type="button" data-goto-voice>Edit your voice</button></p>'
-    : '<p class="small voice-line" style="margin:0 0 10px">Tip: fill in <button class="btn-link" type="button" data-goto-voice>Your voice</button> on the Business tab and every draft will sound like you.</p>';
-  return '<div class="box" data-take="' + esc(a.id) + '">' + voiceLine + '<p class="small" style="margin:0 0 12px">' +
-    (v.usable ? 'Anything specific to this fix makes it stronger, but it’s optional now. The draft never invents numbers; it leaves a blank for you to fill instead.' : 'Your first-hand knowledge is what makes AI quote you instead of a directory. A sentence or two each is plenty. The draft never invents numbers; it leaves a blank for you to fill instead.') + '</p>' +
-    takeField(a, 'advice', content ? 'What do you tell clients about this?' : 'What should people know about you here?', '', content ? 'e.g. Most of my Nocatee buyers end up choosing resale because lot premiums and upgrades add up fast.' : 'e.g. We specialize in relocation buyers moving to Nocatee and St. Johns County.') +
-    takeField(a, 'example', 'A real example (no client names)', '', 'e.g. A buyer relocating from Chicago saved on closing costs by using a builder incentive.') +
-    takeField(a, 'numbers', 'Numbers you know first-hand', 'Only numbers you’re confident in. Leave blank if unsure.', 'e.g. Upgrades usually add $40k–$80k on new builds here.') +
-    takeField(a, 'avoid', 'Anything to avoid saying (optional)', '', 'e.g. Don’t name specific builders.') +
-    '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-write="' + esc(a.id) + '">Write the draft</button><button class="btn btn-ghost btn-sm" type="button" data-close="' + esc(a.id) + '">Cancel</button></div></div>';
 }
 function publishForm(a) {
   var content = CONTENT_ACTIONS.indexOf(a.type) >= 0;
@@ -1372,15 +1392,13 @@ function bindActions(root) {
   root.querySelectorAll('[data-write]').forEach(function (b) {
     b.addEventListener('click', async function () {
       var id = b.dataset.write, t = state.takes[id] || {};
-      var a0 = (state.actions || []).filter(function (x) { return x.id === id; })[0] || {};
-      if (!voiceFor(a0).usable && !String(t.advice || '').trim() && !String(t.example || '').trim() && !String(t.numbers || '').trim()) { toast('Add at least one thing you know first-hand, or fill in Your voice on the Business tab, so the draft isn’t generic.', 5000); return; }
       b.disabled = true; b.textContent = 'Starting…';
       try {
-        await api('draft_start', null, { action_id: id, local_take: t }, 40000);
+        await kapi('draft_start', null, { action_id: id, local_take: t, take_sources: takeSources(id) }, 40000);
         state.actOpen[id] = null;
         toast('Writing the draft. It takes a minute or two.', 4000);
         await loadActions();
-      } catch (e) { b.disabled = false; b.textContent = 'Write the draft'; fail('Could not start the draft: ')(e); }
+      } catch (e) { b.disabled = false; b.textContent = 'Generate draft'; fail('Could not start the draft: ')(e); }
     });
   });
   root.querySelectorAll('[data-pubsave]').forEach(function (b) {
@@ -1428,7 +1446,7 @@ function bindActions(root) {
     var a = (state.actions || []).filter(function (x) { return x.id === el.dataset.aid; })[0];
     if (a) fillFormatsPanel(el, a);
   });
-  root.querySelectorAll('[data-goto-voice]').forEach(function (b) { b.addEventListener('click', gotoVoice); });
+  bindTake(root);
   root.querySelectorAll('[data-goto-act]').forEach(function (b) {
     b.addEventListener('click', function () { var el = $('act-' + b.dataset.gotoAct); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   });
@@ -1535,6 +1553,7 @@ async function fillDraftPanel(el, a) {
   if (!d.quality && !state.grading[id] && !(state.autoChecked = state.autoChecked || {})[id]) { state.autoChecked[id] = true; gradeDraft(a, d, null); }
 }
 async function gradeDraft(a, d, content) {
+  if (content) { var added = addedSentences((d.content || {}).body_markdown, content.body_markdown); if (added.length) state.addedText[d.id] = added; }
   state.grading[d.id] = true;
   renderActions();
   try {
@@ -1623,7 +1642,8 @@ function draftPanel(a, d) {
   var c = contentWithEdits(d), q = d.quality, grading = !!state.grading[d.id];
   var isContent = CONTENT_ACTIONS.indexOf(a.type) >= 0;
   var view = state.draftView[a.id] || 'preview';
-  var tabs = '<div class="seg" style="margin-top:14px" data-dview>' + [['preview', 'Preview'], ['edit', 'Edit'], ['details', isContent ? 'SEO & schema' : 'Details']].map(function (v) {
+  var nk = d.knowledge_used && d.knowledge_used.used ? d.knowledge_used.used.length : 0;
+  var tabs = '<div class="seg" style="margin-top:14px;flex-wrap:wrap" data-dview>' + [['preview', 'Preview'], ['edit', 'Edit'], ['details', isContent ? 'SEO' : 'Details'], ['knowledge', 'Knowledge' + (nk ? ' (' + nk + ')' : '')]].map(function (v) {
     return '<button type="button" data-v="' + v[0] + '"' + (view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>';
   }).join('') + '</div>';
   var main;
@@ -1649,6 +1669,8 @@ function draftPanel(a, d) {
       kv('Image ideas', list(c.images, function (i) { return '<li>' + esc(i.description) + (i.alt ? ' <span class="muted">(alt: ' + esc(i.alt) + ')</span>' : '') + '</li>'; })) +
       kv('Call to action', c.cta ? esc(c.cta) : '') +
       '</dl>' + (c.schema_jsonld ? '<div class="small muted" style="margin-top:12px">Schema (JSON-LD), included in Copy HTML</div><pre class="codebox">' + esc(c.schema_jsonld) + '</pre>' : '');
+  } else if (view === 'knowledge') {
+    main = knowledgeUsedHtml(d) + teachHtml(d);
   } else {
     main = '<div class="preview">' + (c.title ? '<h1>' + mdInline(c.title, true) + '</h1>' : '') + mdToHtml(c.body_markdown, true) +
       (c.steps && c.steps.length ? '<h2>Steps</h2><ol>' + c.steps.map(function (s) { return '<li>' + mdInline(s, true) + '</li>'; }).join('') + '</ol>' : '') + '</div>' +
@@ -1659,7 +1681,7 @@ function draftPanel(a, d) {
     : '';
   var why = a.status === 'drafted' && !grading ? (state.edits[d.id] ? 'Save & re-check your edits to approve.' : q && !q.ready ? 'Approve unlocks when every required check passes.' : '') : '';
   return '<div class="row-between"><div class="small muted">Draft v' + esc(d.version) + (d.model ? ' · written by ' + esc(d.model) : '') + ' · ' + esc(fmtDate(d.updated_at, true)) + '</div></div>' +
-    '<div style="margin-top:10px">' + qualityBlock(q, grading) + (!q && !grading ? '<div class="act-buttons" style="margin-top:0"><button class="btn btn-primary btn-sm" type="button" data-checknow>Check this draft</button><span class="small muted">Checks facts, compliance and structure before you approve.</span></div>' : '') + '</div>' + tabs + main +
+    '<div style="margin-top:10px">' + qualityBlock(q, grading) + addedHtml(d) + (!q && !grading ? '<div class="act-buttons" style="margin-top:0"><button class="btn btn-primary btn-sm" type="button" data-checknow>Check this draft</button><span class="small muted">Checks facts, compliance and structure before you approve.</span></div>' : '') + '</div>' + tabs + main +
     '<div class="act-buttons">' + approve + '<button class="btn btn-ghost btn-sm" type="button" data-copy="html">Copy HTML</button><button class="btn btn-ghost btn-sm" type="button" data-copy="md">Copy Markdown</button>' +
     (why ? '<span class="small muted">' + esc(why) + '</span>' : '') + '</div>';
 }
@@ -1705,6 +1727,7 @@ function bindDraftPanel(el, a, d) {
       else if (k.indexOf('cb:') === 0) copyText(((c.copy_blocks || [])[Number(k.slice(3))] || {}).text || '');
     });
   });
+  bindKnowledgePanel(el, a, d, function () { if (el.isConnected) { el.innerHTML = draftPanel(a, d); bindDraftPanel(el, a, d); } });
 }
 
 /* ---------- competitors ---------- */
@@ -1724,11 +1747,7 @@ function renderBusiness() {
   Object.keys(BIZ_LISTS).forEach(function (id) { $(id).value = (b[BIZ_LISTS[id]] || []).join('\n'); });
   $('b-reviews').value = b.review_count == null ? '' : b.review_count;
   $('biz-save').textContent = state.newBiz ? 'Create business' : 'Save profile';
-  $('markets-card').hidden = state.newBiz;
-  $('site-card').hidden = state.newBiz;
-  $('voice-card').hidden = state.newBiz;
-  $('takes-card').hidden = state.newBiz;
-  renderVoice();
+  renderKbNav(); renderKbSection();
   $('biz-saved').textContent = b.updated_at ? 'Last saved ' + fmtDate(b.updated_at, true) : '';
 }
 $('biz-form').addEventListener('submit', async function (e) {
@@ -1751,79 +1770,6 @@ $('biz-form').addEventListener('submit', async function (e) {
 });
 $('new-biz-btn').addEventListener('click', function () { state.newBiz = true; renderBusiness(); $('b-name').focus(); });
 
-/* ---------- the owner's voice ---------- */
-var VOICE_KEYS = ['voice_about', 'voice_style', 'voice_advice', 'voice_avoid'];
-function fmtCount(n, max) { return n.toLocaleString() + ' / ' + max.toLocaleString() + ' characters. '; }
-function countFor(el) { var c = el.parentNode.querySelector('[data-count]'); if (c) c.textContent = el.value.length ? fmtCount(el.value.length, Number(el.maxLength)) : ''; }
-function isRealEstate() { var b = state.biz || {}; return b.compliance_profile === 'real_estate' || b.category === 'real_estate'; }
-function renderVoice() {
-  var b = state.newBiz ? {} : (state.biz || {});
-  document.querySelectorAll('[data-voice]').forEach(function (el) { el.value = b[el.dataset.voice] || ''; countFor(el); });
-  document.querySelectorAll('.fh-note').forEach(function (el) { el.hidden = !isRealEstate(); });
-  $('voice-saved').textContent = '';
-}
-document.querySelectorAll('[data-voice]').forEach(function (el) {
-  el.addEventListener('input', function () { countFor(el); $('voice-saved').textContent = 'Unsaved changes'; });
-});
-$('voice-save').addEventListener('click', async function () {
-  if (!state.biz) return;
-  var body = { id: state.biz.id };
-  document.querySelectorAll('[data-voice]').forEach(function (el) { body[el.dataset.voice] = el.value.trim(); });
-  var btn = this; btn.disabled = true;
-  try {
-    await api('save_business', null, body);
-    VOICE_KEYS.forEach(function (k) { state.biz[k] = body[k] || null; });
-    $('voice-saved').textContent = 'Saved. New drafts will use it.';
-    toast('Your voice is saved');
-  } catch (e) { fail('Could not save: ')(e); }
-  finally { btn.disabled = false; }
-});
-function sortedMarkets() { return state.markets.slice().sort(function (a, b) { return a.tier - b.tier || a.name.localeCompare(b.name); }); }
-function renderTakes() {
-  var keep = {};
-  $('take-list').querySelectorAll('textarea[data-mid]').forEach(function (el) { keep[el.dataset.mid] = el.value; });
-  var ms = sortedMarkets();
-  $('take-list').innerHTML = ms.length ? '<div class="form-grid">' + ms.map(function (m) {
-    var v = keep[m.id] != null ? keep[m.id] : (m.owner_take || '');
-    return '<div class="form-group full"><label for="t-' + esc(m.id) + '">' + esc(m.name) + ' <span class="chip t' + m.tier + '">T' + m.tier + '</span></label>' +
-      '<textarea id="t-' + esc(m.id) + '" data-mid="' + esc(m.id) + '" rows="4" maxlength="5000" placeholder="Your take on ' + esc(m.name) + ': what owning there is like, what you tell buyers and sellers, what people get wrong.">' + esc(v) + '</textarea>' +
-      '<p class="help"><span data-count></span></p></div>';
-  }).join('') + '</div>' : '<div class="small muted">Add a market below and a box for it will appear here.</div>';
-  $('take-list').querySelectorAll('textarea[data-mid]').forEach(function (el) {
-    countFor(el);
-    el.addEventListener('input', function () { countFor(el); $('takes-saved').textContent = 'Unsaved changes'; });
-  });
-  $('takes-save').hidden = !ms.length;
-}
-$('takes-save').addEventListener('click', async function () {
-  var changed = [];
-  $('take-list').querySelectorAll('textarea[data-mid]').forEach(function (el) {
-    var m = state.markets.filter(function (x) { return x.id === el.dataset.mid; })[0];
-    if (m && (m.owner_take || '') !== el.value.trim()) changed.push({ id: m.id, owner_take: el.value.trim() });
-  });
-  if (!changed.length) { $('takes-saved').textContent = 'Nothing new to save'; return; }
-  var btn = this; btn.disabled = true;
-  try {
-    await api('save_market_takes', null, { business_id: state.bizId, takes: changed });
-    changed.forEach(function (c) { state.markets.forEach(function (m) { if (m.id === c.id) m.owner_take = c.owner_take || null; }); });
-    $('takes-saved').textContent = 'Saved ' + changed.length + (changed.length === 1 ? ' community' : ' communities') + '. New drafts will use them.';
-    toast('Your takes are saved');
-  } catch (e) { fail('Could not save: ')(e); }
-  finally { btn.disabled = false; }
-});
-// Which of the owner's community takes a fix will use: its question's market plus any community it names.
-function placeKeyJs(s) { return ' ' + String(s || '').toLowerCase().replace(/\bsaint\b/g, 'st').replace(/[^a-z0-9]+/g, ' ').trim() + ' '; }
-function voiceFor(a) {
-  var b = state.biz || {};
-  var has = VOICE_KEYS.slice(0, 3).some(function (k) { return String(b[k] || '').trim(); });
-  var text = placeKeyJs([a.prompt, a.title, a.why, a.target_url].join(' '));
-  var names = sortedMarkets().filter(function (m) { return String(m.owner_take || '').trim() && (m.id === a.market_id || text.indexOf(placeKeyJs(m.name)) >= 0); })
-    .sort(function (x, y) { return (y.id === a.market_id) - (x.id === a.market_id); }).map(function (m) { return m.name; });
-  var anyTake = state.markets.some(function (m) { return String(m.owner_take || '').trim(); });
-  return { has: has, names: names, usable: has || anyTake };
-}
-function gotoVoice() { showTab('business'); setTimeout(function () { var c = $('voice-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
-
 function renderMarkets() {
   var ms = state.markets.slice().sort(function (a, b) { return a.tier - b.tier || a.name.localeCompare(b.name); });
   $('market-list').innerHTML = ms.length ? ms.map(function (m) {
@@ -1831,17 +1777,16 @@ function renderMarkets() {
       '<select aria-label="Tier for ' + esc(m.name) + '" data-tier>' + [1, 2, 3].map(function (t) { return opt(t, 'Tier ' + t, m.tier); }).join('') + '</select>' +
       '<button class="btn btn-ghost btn-sm" type="button" data-del>Remove</button></div>';
   }).join('') : '<div class="small muted">No markets yet.</div>';
-  renderTakes();
   $('market-list').querySelectorAll('.market-row').forEach(function (row) {
     var id = row.dataset.mid, m = state.markets.filter(function (x) { return x.id === id; })[0];
     row.querySelector('[data-tier]').addEventListener('change', async function () {
-      try { await api('save_market', null, { id: id, name: m.name, tier: Number(this.value), kind: m.kind }); m.tier = Number(this.value); toast('Tier updated'); renderMarkets(); refreshOverview(); }
+      try { await api('save_market', null, { id: id, name: m.name, tier: Number(this.value), kind: m.kind }); m.tier = Number(this.value); toast('Tier updated'); renderMarkets(); refreshOverview(); loadKb(); }
       catch (e) { fail('Could not update: ')(e); }
     });
     row.querySelector('[data-del]').addEventListener('click', async function (ev) {
       var b = ev.currentTarget;
       if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Sure?'; b.style.color = 'var(--red)'; setTimeout(function () { if (b.isConnected) { delete b.dataset.armed; b.textContent = 'Remove'; b.style.color = ''; } }, 3000); return; }
-      try { await api('delete_market', { id: id }); state.markets = state.markets.filter(function (x) { return x.id !== id; }); renderMarkets(); refreshOverview(); }
+      try { await api('delete_market', { id: id }); state.markets = state.markets.filter(function (x) { return x.id !== id; }); renderMarkets(); refreshOverview(); loadKb(); }
       catch (e) { fail('Could not remove: ')(e); }
     });
   });
@@ -1850,7 +1795,7 @@ $('m-add').addEventListener('click', async function () {
   var name = $('m-name').value.trim(); if (!name || !state.bizId) return;
   try {
     var r = await api('save_market', null, { business_id: state.bizId, name: name, tier: Number($('m-tier').value) });
-    state.markets.push(r.data); $('m-name').value = ''; renderMarkets(); toast('Market added');
+    state.markets.push(r.data); $('m-name').value = ''; renderMarkets(); toast('Market added'); loadKb();
   } catch (e) { fail('Could not add: ')(e); }
 });
 
@@ -2025,6 +1970,882 @@ async function pollOnce(scanId) {
       showError('This scan is taking longer than usual. It keeps running in the background; refresh later to see results.');
     }
   } catch (e) { /* keep polling quietly; auth errors already lock the page */ }
+}
+
+/* ---------- knowledge base (Business tab) ---------- */
+var KAPI = 'https://tdosgzlsztliltnepmol.supabase.co/functions/v1/knowledge-api';
+function kapi(action, params, body, timeoutMs) { return callApi(KAPI, action, params, body, timeoutMs); }
+var KB_KEY = 'ls_kbsec';
+var KB_SECTIONS = [['profile', 'Profile'], ['master', 'Knowledge profile'], ['voice', 'Voice'], ['expertise', 'Expertise'], ['communities', 'Communities'], ['stories', 'Client stories'], ['reviews', 'Reviews'], ['numbers', 'Numbers'], ['rules', 'Rules'], ['review', 'To review']];
+var KB_HINTS = {
+  profile: 'This is how Local Signal recognizes you in AI answers and what it uses when it writes recommendations and content.',
+  other: 'Everything here is yours and saves as you type. When you tap Generate draft, Local Signal pulls only the pieces that fit that fix: your content rules first, then verified numbers, the community, your expertise, client stories and reviews, then your background and voice.',
+};
+state.kb = null; state.kbSchema = null; state.kbSec = sget(KB_KEY) || 'profile'; state.kbOpen = {}; state.kbOpenGroup = {}; state.kbDirty = {}; state.kbSaving = {};
+state.kbEdit = {}; state.kbRevQ = ''; state.kbRevLimit = 30; state.prefill = {}; state.takeOrig = {}; state.inlineSug = {}; state.addedText = {}; state.kbConflicts = null;
+var kbTimers = {};
+
+function fmtNum(n) { return Number(n || 0).toLocaleString(); }
+function countText(n, max) { return n ? fmtNum(n) + ' / ' + fmtNum(max) + ' characters. ' : ''; }
+function isRealEstate() { var b = state.biz || {}; return b.compliance_profile === 'real_estate' || b.category === 'real_estate'; }
+function kbProfiles(kind) { return ((state.kb && state.kb.profiles) || []).filter(function (p) { return p.kind === kind; }); }
+function kbProfile(id) { return ((state.kb && state.kb.profiles) || []).filter(function (p) { return p.id === id; })[0]; }
+function kbFields(kind) { var s = state.kbSchema || {}; return (kind === 'voice' ? s.voice : kind === 'expertise' ? s.expertise : kind === 'community' ? s.community : null) || []; }
+function filled(p) { var f = p.fields || {}; return Object.keys(f).filter(function (k) { return String(f[k] || '').trim(); }).length; }
+function savedText(p) { return (p.updated_at ? 'Last updated ' + fmtDate(p.updated_at, true) + ' · ' : '') + 'saves as you type'; }
+function kbHasFirsthand() {
+  if (!state.kb) return false;
+  return state.kb.profiles.some(function (p) { return p.status !== 'archived' && ['community', 'expertise', 'master'].indexOf(p.kind) >= 0 && filled(p) > 0; }) ||
+    state.kb.stories.some(function (s) { return s.approval === 'approved' && s.can_publish; });
+}
+function gotoKb(sec) { showTab('business'); state.kbSec = sec || 'master'; sset(KB_KEY, state.kbSec); renderKbNav(); renderKbSection(); setTimeout(function () { var n = $('kb-nav'); if (n) n.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); }
+
+var _scripts = {};
+function loadScript(src) {
+  if (!_scripts[src]) _scripts[src] = new Promise(function (res, rej) {
+    var s = document.createElement('script'); s.src = src; s.async = true;
+    var t = setTimeout(function () { delete _scripts[src]; rej(new Error('timed out')); }, 20000);
+    s.onload = function () { clearTimeout(t); res(); };
+    s.onerror = function () { clearTimeout(t); delete _scripts[src]; rej(new Error('Couldn’t load a helper from ' + src.split('/')[2])); };
+    document.head.appendChild(s);
+  });
+  return _scripts[src];
+}
+function loadCss(href) { if (document.querySelector('link[href="' + href + '"]')) return; var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.appendChild(l); }
+
+async function loadKb() {
+  if (!state.bizId || state.newBiz) return;
+  var biz = state.bizId;
+  try {
+    var r = await Promise.all([state.kbSchema ? null : kapi('schema'), kapi('load', { business_id: biz })]);
+    if (r[0]) state.kbSchema = r[0];
+    if (biz !== state.bizId) return;
+    r[1].bizId = biz; state.kb = r[1];
+    renderKbNav();
+    if (state.kbSec !== 'profile') renderKbSection();
+    if (state.actions) renderActions();
+  } catch (e) {
+    if (!(e instanceof AuthError) && $('kb-root')) $('kb-root').innerHTML = '<div class="card small" style="color:var(--red)">Couldn’t load your knowledge base: ' + esc(e.message) + ' <button class="btn-link" type="button" onclick="loadKb()">Try again</button></div>';
+  }
+}
+
+function kbCount(sec) {
+  var kb = state.kb; if (!kb) return '';
+  var act = function (kind) { return kbProfiles(kind).filter(function (p) { return p.status !== 'archived'; }); };
+  if (sec === 'master') { var m = kbProfiles('master')[0], n = m ? String(m.fields.text || '').length : 0; return n ? (n >= 1000 ? Math.round(n / 1000) + 'k' : n) : ''; }
+  if (sec === 'voice') { var v = kbProfiles('voice')[0]; return v ? filled(v) + '/' + kbFields('voice').length : ''; }
+  if (sec === 'expertise' || sec === 'communities') { var l = act(sec === 'expertise' ? 'expertise' : 'community'); return l.filter(function (p) { return filled(p); }).length + '/' + l.length; }
+  if (sec === 'stories') return kb.stories.length || '';
+  if (sec === 'reviews') return kb.reviews.length || '';
+  if (sec === 'numbers') return kb.facts.length || '';
+  if (sec === 'rules') return kb.rules.filter(function (r) { return r.active; }).length || '';
+  if (sec === 'review') return kb.suggestions.length || '';
+  return '';
+}
+function renderKbNav() {
+  var nav = $('kb-nav'); if (!nav) return;
+  nav.hidden = !!state.newBiz;
+  if (state.kbSec === 'review' && !(state.kb && state.kb.suggestions.length)) state.kbSec = 'profile';
+  nav.innerHTML = KB_SECTIONS.filter(function (s) { return s[0] !== 'review' || (state.kb && state.kb.suggestions.length); }).map(function (s) {
+    var n = kbCount(s[0]), on = state.kbSec === s[0];
+    return '<button type="button" role="tab" data-kbsec="' + s[0] + '" class="' + (on ? 'on' : '') + '" aria-selected="' + on + '">' + esc(s[1]) +
+      (n !== '' && n != null ? (s[0] === 'review' ? '<span class="due">' + esc(n) + '</span>' : '<span class="n">' + esc(n) + '</span>') : '') + '</button>';
+  }).join('');
+  nav.querySelectorAll('button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      kbFlushAll(); state.kbSec = b.dataset.kbsec; sset(KB_KEY, state.kbSec); state.kbEdit = {};
+      renderKbNav(); renderKbSection();
+    });
+  });
+  showKbSection();
+}
+function showKbSection() {
+  var prof = state.kbSec === 'profile' || state.newBiz;
+  $('biz-form').hidden = !prof;
+  $('site-card').hidden = !prof || state.newBiz;
+  $('markets-card').hidden = !prof || state.newBiz;
+  $('kb-root').hidden = prof;
+  $('biz-heading').textContent = state.newBiz ? 'New business' : prof ? 'Entity profile' : (KB_SECTIONS.filter(function (s) { return s[0] === state.kbSec; })[0] || ['', 'Business'])[1];
+  $('biz-hint').textContent = prof ? KB_HINTS.profile : KB_HINTS.other;
+}
+function renderKbSection() {
+  var root = $('kb-root'); if (!root) return;
+  showKbSection();
+  if (state.kbSec === 'profile' || state.newBiz) return;
+  if (!state.kb || !state.kbSchema) { root.innerHTML = '<div class="card"><div class="scan-status" style="margin:0"><div class="spinner"></div><span>Loading your knowledge base…</span></div></div>'; return; }
+  var fn = { master: kbMasterHtml, voice: kbVoiceHtml, expertise: kbExpertiseHtml, communities: kbCommunitiesHtml, stories: kbStoriesHtml, reviews: kbReviewsHtml, numbers: kbNumbersHtml, rules: kbRulesHtml, review: kbReviewHtml }[state.kbSec];
+  root.innerHTML = fn ? fn() : '';
+  bindKb(root);
+  if (state.kbSec === 'master') mountMaster();
+}
+
+/* --- autosave for profile boxes --- */
+function kbStatus(pid, text, bad) {
+  document.querySelectorAll('[data-kbstatus="' + pid + '"]').forEach(function (el) { el.textContent = text; el.style.color = bad ? 'var(--red)' : ''; });
+}
+function kbQueue(pid, key, value) {
+  (state.kbDirty[pid] = state.kbDirty[pid] || {})[key] = value;
+  kbStatus(pid, 'Unsaved changes');
+  clearTimeout(kbTimers[pid]);
+  kbTimers[pid] = setTimeout(function () { kbFlush(pid); }, 1500);
+}
+async function kbFlush(pid) {
+  clearTimeout(kbTimers[pid]);
+  var patch = state.kbDirty[pid];
+  if (!patch) return;
+  if (state.kbSaving[pid]) { kbTimers[pid] = setTimeout(function () { kbFlush(pid); }, 800); return; }
+  delete state.kbDirty[pid];
+  state.kbSaving[pid] = true;
+  kbStatus(pid, 'Saving…');
+  var p = kbProfile(pid), body = { id: pid, fields: {} };
+  Object.keys(patch).forEach(function (k) { if (k === '__html') body.html = patch[k]; else body.fields[k] = patch[k]; });
+  // The plain-text fallback for the knowledge profile is saved as simple HTML so the rich editor stays in step.
+  if (p && p.kind === 'master' && body.fields.text != null) { body.html = mdToHtml(body.fields.text, false); delete body.fields.text; }
+  try {
+    var r = await kapi('save_profile', null, body);
+    if (p) { Object.keys(body.fields).forEach(function (k) { p.fields[k] = body.fields[k]; }); if (body.html != null) p.html = body.html; p.updated_at = r.updated_at; }
+    if (!state.kbDirty[pid]) kbStatus(pid, 'Saved ' + fmtDate(r.updated_at, true));
+    renderKbNav();
+  } catch (e) {
+    state.kbDirty[pid] = Object.assign({}, patch, state.kbDirty[pid] || {});
+    kbStatus(pid, e instanceof AuthError ? 'Not saved (locked)' : 'Not saved: ' + e.message + ' Retrying…', true);
+    if (!(e instanceof AuthError)) kbTimers[pid] = setTimeout(function () { kbFlush(pid); }, 5000);
+  } finally { delete state.kbSaving[pid]; }
+}
+function kbFlushAll() { Object.keys(state.kbDirty).forEach(function (pid) { kbFlush(pid); }); }
+document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') kbFlushAll(); });
+
+function kbFieldHtml(p, f, rows) {
+  var dirty = state.kbDirty[p.id] && state.kbDirty[p.id][f.key];
+  var v = dirty != null ? dirty : (p.fields[f.key] || '');
+  var id = 'kbf-' + p.id + '-' + f.key;
+  return '<div class="form-group full"><label for="' + esc(id) + '">' + esc(f.label) + '</label>' +
+    '<textarea id="' + esc(id) + '" rows="' + (rows || (v.length > 600 ? 9 : 4)) + '" maxlength="' + f.max + '" data-kbf="' + esc(f.key) + '" data-pid="' + esc(p.id) + '">' + esc(v) + '</textarea>' +
+    '<p class="help"><span data-kbcount>' + countText(v.length, f.max) + '</span>' + esc(f.hint || '') + '</p></div>';
+}
+function kbProfileEditor(p) {
+  var defs = kbFields(p.kind), body;
+  if (p.kind === 'community') {
+    var groups = [];
+    defs.forEach(function (f) { var g = groups.filter(function (x) { return x.name === f.group; })[0]; if (!g) groups.push(g = { name: f.group, fields: [] }); g.fields.push(f); });
+    body = groups.map(function (g, i) {
+      var n = g.fields.filter(function (f) { return String(p.fields[f.key] || '').trim(); }).length;
+      var key = p.id + '|' + g.name, open = state.kbOpenGroup[key] != null ? state.kbOpenGroup[key] : i === 0;
+      return '<details class="kb-group" data-gkey="' + esc(key) + '"' + (open ? ' open' : '') + '><summary>' + esc(g.name) + ' <span class="small muted">' + n + ' of ' + g.fields.length + '</span></summary><div class="form-grid">' +
+        g.fields.map(function (f) { return kbFieldHtml(p, f); }).join('') + '</div></details>';
+    }).join('');
+  } else {
+    body = '<div class="form-grid">' + defs.map(function (f) { return kbFieldHtml(p, f, f.key === 'writing_examples' ? 12 : null); }).join('') + '</div>';
+  }
+  return body + '<div class="row-between kb-foot"><span class="small muted" data-kbstatus="' + esc(p.id) + '">' + esc(savedText(p)) + '</span><button class="btn-link" type="button" data-history="' + esc(p.id) + '">Version history</button></div><div data-history-box="' + esc(p.id) + '"></div>';
+}
+
+/* --- master knowledge profile (rich text) --- */
+var QUILL_JS = 'https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.js', QUILL_CSS = 'https://cdn.jsdelivr.net/npm/quill@2.0.2/dist/quill.snow.css';
+function kbMasterHtml() {
+  var p = kbProfiles('master')[0];
+  if (!p) return '<div class="card empty">No knowledge profile yet.</div>';
+  return '<div class="card"><div class="card-head"><p class="card-title">Master Knowledge Profile</p><p class="card-sub">Up to 150,000 characters</p></div>' +
+    '<p class="hint" style="margin-bottom:12px">Your background, experience, business philosophy, how you represent clients, your opinions and what you’ve learned. Write it the way you’d brief a new team member. Paste straight from a Google Doc and the headings, bold and lists stay. Each draft pulls only the parts that fit it.</p>' +
+    '<div id="kb-master-wrap"><div class="scan-status" style="margin:0"><div class="spinner"></div><span>Loading the editor…</span></div></div>' +
+    '<div class="row-between kb-foot"><span class="small muted" id="kb-master-count"></span><span class="small muted" data-kbstatus="' + esc(p.id) + '">' + esc(savedText(p)) + '</span></div>' +
+    '<div class="act-buttons" style="margin-top:6px"><button class="btn-link" type="button" data-history="' + esc(p.id) + '">Version history</button></div><div data-history-box="' + esc(p.id) + '"></div>' +
+    uploadsHtml(p) + '</div>';
+}
+function masterCount(n) { var el = $('kb-master-count'); if (el) el.textContent = fmtNum(n) + ' / 150,000 characters' + (n > 150000 ? ' (over the limit: the end won’t be used)' : ''); }
+async function mountMaster() {
+  var p = kbProfiles('master')[0], wrap = $('kb-master-wrap');
+  if (!p || !wrap) return;
+  try { loadCss(QUILL_CSS); await loadScript(QUILL_JS); if (!window.Quill) throw new Error('no editor'); }
+  catch (e) {
+    if (!wrap.isConnected) return;
+    var dirty = state.kbDirty[p.id] && state.kbDirty[p.id].text;
+    wrap.innerHTML = kbFieldHtml({ id: p.id, fields: { text: dirty != null ? dirty : (p.fields.text || '') } }, { key: 'text', label: 'Your knowledge profile', hint: 'The formatting editor didn’t load, so this is plain text. Headings (## Like this), **bold** and - lists still work.', max: 150000 }, 16);
+    bindKbFields(wrap);
+    masterCount(String(p.fields.text || '').length);
+    return;
+  }
+  if (!wrap.isConnected) return;
+  wrap.innerHTML = '<div id="kb-master-editor"></div>';
+  var q = new window.Quill('#kb-master-editor', {
+    theme: 'snow', placeholder: 'e.g. I moved to St. Johns County in 2014 and have helped relocating buyers find the right community ever since…',
+    modules: { toolbar: [[{ header: [2, 3, false] }], ['bold', 'italic', 'underline'], [{ list: 'ordered' }, { list: 'bullet' }], ['link', 'blockquote'], ['clean']] },
+  });
+  var dirtyHtml = state.kbDirty[p.id] && state.kbDirty[p.id].__html;
+  var html = dirtyHtml != null ? dirtyHtml : (p.html || (p.fields.text ? mdToHtml(p.fields.text, false) : ''));
+  if (html) q.clipboard.dangerouslyPasteHTML(html, 'silent');
+  masterCount(Math.max(0, q.getLength() - 1));
+  q.on('text-change', function (delta, old, source) {
+    if (source !== 'user') return;
+    var n = Math.max(0, q.getLength() - 1);
+    masterCount(n);
+    p.fields.text = q.getText();
+    kbQueue(p.id, '__html', q.root.innerHTML);
+  });
+  q.root.addEventListener('blur', function () { kbFlush(p.id); });
+  state.quill = q;
+}
+
+/* --- uploads (text is read here, on the phone or computer) --- */
+var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+var MAMMOTH = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+function uploadsHtml(p) {
+  var ups = ((state.kb && state.kb.uploads) || []).filter(function (u) { return u.profile_id === p.id; });
+  return '<div class="kb-uploads"><p class="section-label" style="margin-top:16px">Supporting documents</p>' +
+    (ups.length ? ups.map(function (u) {
+      return '<div class="kb-row"><div class="kb-row-main"><b class="small">' + esc(u.filename) + '</b><span class="small muted"> · ' + fmtNum(u.chars) + ' characters · ' + esc(fmtDate(u.created_at)) + '</span></div>' +
+        '<div class="kb-row-btns"><button class="btn-link" type="button" data-upview="' + esc(u.id) + '">View text</button><button class="btn-link danger" type="button" data-updel="' + esc(u.id) + '">Remove</button></div></div><div data-upbox="' + esc(u.id) + '"></div>';
+    }).join('') : '<p class="small muted" style="margin:0 0 8px">None yet.</p>') +
+    '<div class="act-buttons" style="margin-top:8px"><label class="btn btn-ghost btn-sm" style="cursor:pointer">Upload a document<input type="file" hidden data-upfile="' + esc(p.id) + '" accept=".pdf,.docx,.txt,.md,.markdown,.csv,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label><span class="small muted" data-upstatus="' + esc(p.id) + '"></span></div>' +
+    '<p class="help">PDF, Word (.docx), text or Markdown, such as a bio, a listing presentation or community notes. Its text is read on your device and becomes searchable knowledge for drafts; the file itself isn’t kept.</p></div>';
+}
+async function fileText(file) {
+  var name = String(file.name || '').toLowerCase();
+  if (/\.pdf$/.test(name) || file.type === 'application/pdf') {
+    await loadScript(PDFJS);
+    var lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER;
+    var pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise, out = [];
+    for (var i = 1; i <= pdf.numPages; i++) {
+      var tc = await (await pdf.getPage(i)).getTextContent();
+      out.push(tc.items.map(function (it) { return it.str + (it.hasEOL ? '\n' : ' '); }).join('').replace(/[ \t]+\n/g, '\n').trim());
+    }
+    return out.join('\n\n');
+  }
+  if (/\.docx$/.test(name)) { await loadScript(MAMMOTH); return (await window.mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value; }
+  if (/\.(txt|md|markdown|csv)$/.test(name) || /^text\//.test(file.type)) return await file.text();
+  if (/\.doc$/.test(name)) throw new Error('Older .doc files can’t be read here. Save it as .docx or PDF first.');
+  throw new Error('That file type can’t be read. Use PDF, Word (.docx), text or Markdown.');
+}
+
+/* --- version history --- */
+async function showHistory(pid, box) {
+  if (box.dataset.open) { box.innerHTML = ''; delete box.dataset.open; return; }
+  box.dataset.open = '1';
+  box.innerHTML = '<div class="box"><div class="small muted">Loading versions…</div></div>';
+  try {
+    var r = await kapi('versions', { profile_id: pid });
+    var vs = r.data || [];
+    box.innerHTML = '<div class="box"><p class="small" style="margin:0 0 8px">One version per editing session; the last 50 are kept.</p>' +
+      (vs.length ? vs.map(function (v) { return '<div class="kb-row"><span class="small">' + esc(fmtDate(v.saved_at, true)) + ' · ' + fmtNum(v.chars) + ' characters</span><button class="btn-link" type="button" data-vprev="' + esc(v.id) + '">Preview</button></div>'; }).join('') : '<p class="small muted">No earlier versions yet.</p>') +
+      '<div data-vbox></div></div>';
+    box.querySelectorAll('[data-vprev]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        var vb = box.querySelector('[data-vbox]'); vb.innerHTML = '<div class="small muted">Loading…</div>';
+        try {
+          var v = (await kapi('version', { id: b.dataset.vprev })).data, p = kbProfile(pid), defs = p && p.kind !== 'master' ? kbFields(p.kind) : [{ key: 'text', label: 'Knowledge profile' }];
+          var text = defs.filter(function (f) { return String((v.fields || {})[f.key] || '').trim(); }).map(function (f) { return (defs.length > 1 ? f.label.toUpperCase() + '\n' : '') + v.fields[f.key]; }).join('\n\n');
+          vb.innerHTML = '<p class="small" style="margin:12px 0 6px"><b>' + esc(fmtDate(v.saved_at, true)) + '</b></p><pre class="codebox" style="max-height:320px;overflow:auto;white-space:pre-wrap">' + esc(text.slice(0, 8000) || '(empty)') + (text.length > 8000 ? '\n… ' + fmtNum(text.length - 8000) + ' more characters' : '') + '</pre>' +
+            '<div class="form-actions"><button class="btn btn-ghost btn-sm" type="button" data-vrestore>Restore this version</button></div>';
+          vb.querySelector('[data-vrestore]').addEventListener('click', async function (ev) {
+            var rb = ev.currentTarget;
+            if (!rb.dataset.armed) { rb.dataset.armed = '1'; rb.textContent = 'Replace what’s there now?'; rb.style.color = 'var(--red)'; return; }
+            rb.disabled = true;
+            await kbFlush(pid);
+            try {
+              var rr = await kapi('restore_version', null, { id: v.id });
+              var prof = kbProfile(pid); if (prof) { prof.fields = rr.profile.fields; prof.html = rr.profile.html; prof.updated_at = rr.profile.updated_at; }
+              toast('Restored. What you replaced is in the history too.', 4000);
+              renderKbSection();
+            } catch (e) { rb.disabled = false; fail('Could not restore: ')(e); }
+          });
+        } catch (e) { vb.innerHTML = '<div class="small" style="color:var(--red)">' + esc(e.message) + '</div>'; }
+      });
+    });
+  } catch (e) { box.innerHTML = '<div class="small" style="color:var(--red)">' + esc(e.message) + '</div>'; }
+}
+
+/* --- voice --- */
+function kbVoiceHtml() {
+  var p = kbProfiles('voice')[0];
+  if (!p) return '<div class="card empty">No voice profile yet.</div>';
+  return '<div class="card"><div class="card-head"><p class="card-title">Brand voice &amp; writing style</p><p class="card-sub">Used in every draft</p></div>' +
+    '<p class="hint" style="margin-bottom:12px">How you sound, so drafts read like you and not like marketing copy. Real samples matter most: paste blog posts, captions and emails you wrote yourself. Drafts copy your tone and phrasing, never the facts in your samples.</p>' +
+    kbProfileEditor(p) + '</div>';
+}
+
+/* --- expertise --- */
+function kbRowHtml(p, total, opts) {
+  opts = opts || {};
+  var open = state.kbOpen[p.id], n = filled(p);
+  return '<div class="kb-item' + (opts.indent ? ' indent' + opts.indent : '') + '" id="kb-' + esc(p.id) + '">' +
+    '<button type="button" class="kb-row-btn" data-kbopen="' + esc(p.id) + '" aria-expanded="' + (open ? 'true' : 'false') + '"><span class="kb-row-name">' + esc(p.name) + (opts.chip || '') + '</span>' +
+    '<span class="kb-row-meta"><span class="kb-meter"><span style="width:' + Math.round(100 * n / Math.max(1, total)) + '%"></span></span><span class="small muted">' + n + '/' + total + '</span><span aria-hidden="true">' + (open ? '▾' : '▸') + '</span></span></button>' +
+    (open ? '<div class="kb-edit">' + (opts.controls || '') + kbProfileEditor(p) + uploadsHtml(p) + '</div>' : '') + '</div>';
+}
+function kbExpertiseHtml() {
+  var all = kbProfiles('expertise'), act = all.filter(function (p) { return p.status !== 'archived'; }), arch = all.filter(function (p) { return p.status === 'archived'; });
+  var total = kbFields('expertise').length;
+  return '<div class="card"><div class="card-head"><p class="card-title">Real estate expertise</p><p class="card-sub">' + act.filter(function (p) { return filled(p); }).length + ' of ' + act.length + ' started</p></div>' +
+    '<p class="hint" style="margin-bottom:8px">One profile per area you know. Start with the ones clients ask about most. A draft about new construction pulls from New Construction, a seller question from Seller Representation, and so on.</p>' +
+    act.map(function (p) {
+      return kbRowHtml(p, total, { controls: '<div class="form-grid"><div class="form-group"><label for="kb-rn-' + esc(p.id) + '">Category name</label><input type="text" id="kb-rn-' + esc(p.id) + '" data-rename="' + esc(p.id) + '" value="' + esc(p.name) + '"></div></div><div class="act-buttons" style="margin:0 0 8px"><button class="btn-link danger" type="button" data-archive="' + esc(p.id) + '">Archive this category</button></div>' });
+    }).join('') +
+    '<div class="market-row" style="margin-top:12px"><input type="text" id="kb-new-exp" placeholder="Add a category, e.g. Condos" aria-label="New category name"><button class="btn btn-ghost btn-sm" type="button" id="kb-add-exp">Add</button></div>' +
+    (arch.length ? '<details class="kb-group" style="margin-top:12px"><summary>Archived (' + arch.length + ')</summary>' + arch.map(function (p) { return '<div class="kb-row"><span class="small">' + esc(p.name) + '</span><button class="btn-link" type="button" data-unarchive="' + esc(p.id) + '">Restore</button></div>'; }).join('') + '</details>' : '') +
+    '</div>';
+}
+
+/* --- communities --- */
+function descendants(id, ms) { var out = [id], grew = true; while (grew) { grew = false; ms.forEach(function (m) { if (m.parent_id && out.indexOf(m.parent_id) >= 0 && out.indexOf(m.id) < 0) { out.push(m.id); grew = true; } }); } return out; }
+function kbCommunitiesHtml() {
+  var ms = state.kb.markets, total = kbFields('community').length, rows = [];
+  var byParent = {};
+  ms.forEach(function (m) { var k = m.parent_id && ms.some(function (x) { return x.id === m.parent_id; }) ? m.parent_id : ''; (byParent[k] = byParent[k] || []).push(m); });
+  Object.keys(byParent).forEach(function (k) { byParent[k].sort(function (a, b) { return a.tier - b.tier || a.name.localeCompare(b.name); }); });
+  var walk = function (pid, depth) {
+    (byParent[pid] || []).forEach(function (m) {
+      var p = kbProfiles('community').filter(function (x) { return x.market_id === m.id; })[0];
+      if (p) {
+        var blocked = descendants(m.id, ms);
+        var sel = '<div class="form-grid"><div class="form-group"><label for="kb-par-' + esc(m.id) + '">Sits inside</label><select id="kb-par-' + esc(m.id) + '" data-parent="' + esc(m.id) + '"><option value="">Nothing (top level)</option>' +
+          ms.filter(function (x) { return blocked.indexOf(x.id) < 0; }).map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === m.parent_id ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') + '</select><p class="help">A draft about ' + esc(m.name) + ' also pulls from the place it sits inside.</p></div></div>';
+        rows.push(kbRowHtml(p, total, { indent: Math.min(depth, 2), chip: ' <span class="chip t' + m.tier + '">T' + m.tier + '</span>', controls: sel }));
+      }
+      walk(m.id, depth + 1);
+    });
+  };
+  walk('', 0);
+  var started = kbProfiles('community').filter(function (p) { return filled(p); }).length;
+  return '<div class="card"><div class="card-head"><p class="card-title">Community knowledge</p><p class="card-sub">' + started + ' of ' + kbProfiles('community').length + ' started</p></div>' +
+    '<p class="hint" style="margin-bottom:8px">Your first-hand knowledge of each place. Put villages or neighborhoods inside their community (Nocatee’s villages inside Nocatee) and a draft about one also pulls from the other. Start with your Tier 1 communities.' + (isRealEstate() ? ' Keep it Fair Housing safe: describe homes, prices, fees, commutes and amenities, never who a place suits.' : '') + '</p>' +
+    (rows.join('') || '<div class="small muted">Add a community below.</div>') +
+    '<div class="market-row" style="margin-top:12px;flex-wrap:wrap"><input type="text" id="kb-new-com" placeholder="Add a community, e.g. Twenty Mile" aria-label="New community name" style="flex:1 1 180px">' +
+    '<select id="kb-new-com-par" aria-label="Sits inside" style="flex:1 1 140px"><option value="">Top level</option>' + ms.map(function (x) { return '<option value="' + esc(x.id) + '">Inside ' + esc(x.name) + '</option>'; }).join('') + '</select>' +
+    '<select id="kb-new-com-tier" aria-label="Tier" style="flex:0 0 auto"><option value="1">Tier 1</option><option value="2">Tier 2</option><option value="3" selected>Tier 3</option></select>' +
+    '<button class="btn btn-ghost btn-sm" type="button" id="kb-add-com">Add</button></div></div>';
+}
+
+/* --- shared bits for records --- */
+function opts(list, cur, blank) { return (blank != null ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function (o) { var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(cur || '') === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join(''); }
+function marketOpts(cur) { return opts((state.kb.markets || []).map(function (m) { return [m.id, m.name]; }), cur, 'Not tied to one community'); }
+function marketName(id) { var m = (state.kb.markets || []).filter(function (x) { return x.id === id; })[0]; return m ? m.name : ''; }
+function fg(label, inner, full, help) { return '<div class="form-group' + (full ? ' full' : '') + '"><label>' + esc(label) + '</label>' + inner + (help ? '<p class="help">' + esc(help) + '</p>' : '') + '</div>'; }
+function tIn(name, v, ph, type) { return '<input type="' + (type || 'text') + '" data-rf="' + name + '" value="' + esc(v == null ? '' : v) + '"' + (ph ? ' placeholder="' + esc(ph) + '"' : '') + (type === 'url' ? ' inputmode="url"' : '') + '>'; }
+function tArea(name, v, rows, ph, max) { return '<textarea data-rf="' + name + '" rows="' + (rows || 3) + '"' + (max ? ' maxlength="' + max + '"' : '') + (ph ? ' placeholder="' + esc(ph) + '"' : '') + '>' + esc(v || '') + '</textarea>'; }
+function tSel(name, inner) { return '<select data-rf="' + name + '">' + inner + '</select>'; }
+function tChk(name, on, label) { return '<label class="kb-check"><input type="checkbox" data-rf="' + name + '"' + (on ? ' checked' : '') + '><span>' + label + '</span></label>'; }
+function readForm(box) {
+  var out = {};
+  box.querySelectorAll('[data-rf]').forEach(function (el) { out[el.dataset.rf] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+  return out;
+}
+function recButtons(kind, id) {
+  return '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-recsave="' + kind + '">Save</button>' +
+    (id ? '<button class="btn btn-ghost btn-sm" type="button" data-recdel="' + kind + '" style="color:var(--red)">Delete</button>' : '') +
+    '<button class="btn btn-ghost btn-sm" type="button" data-reccancel>Cancel</button></div>';
+}
+
+/* --- client stories --- */
+function storyForm(s) {
+  var sc = state.kbSchema;
+  return '<div class="box" data-recform="story" data-rid="' + esc(s.id || '') + '"><div class="form-grid">' +
+    fg('Story title', tIn('title', s.title, 'e.g. Chicago buyers win a Nocatee resale in a multiple-offer week'), true) +
+    fg('Community', tSel('market_id', marketOpts(s.market_id))) + fg('Or another place', tIn('community', s.market_id ? '' : s.community, 'e.g. Palm Valley')) +
+    fg('Transaction date', tIn('transaction_date', s.transaction_date, '', 'date')) + fg('Transaction type', tSel('transaction_type', opts(sc.transaction_types, s.transaction_type, 'Pick one'))) +
+    fg('Client type', tSel('client_type', opts(sc.client_types, s.client_type, 'Pick one'))) + fg('Property type', tIn('property_type', s.property_type, 'e.g. Single-family resale')) +
+    fg('Purchase or sale price (optional)', tIn('price', s.price, 'Leave blank to keep it private')) +
+    fg('Client’s original situation', tArea('situation', s.situation, 3), true) + fg('Challenges', tArea('challenges', s.challenges, 3), true) +
+    fg('Your recommendations and strategy', tArea('strategy', s.strategy, 3), true) + fg('Negotiations and accomplishments', tArea('accomplishments', s.accomplishments, 3), true) +
+    fg('Final outcome', tArea('outcome', s.outcome, 3), true) +
+    fg('Supporting testimonial (exact words)', tArea('testimonial', s.testimonial, 3), true, 'Only the client’s real words. Drafts quote them exactly or not at all.') +
+    fg('Evidence link (optional)', tIn('evidence_url', s.evidence_url, 'https://', 'url')) + fg('Topics and tags', tIn('tags', (s.tags || []).join(', '), 'e.g. relocation, multiple offers')) +
+    fg('Privacy preferences', tArea('privacy', s.privacy, 2, 'e.g. First names only. Don’t mention the price.'), true) +
+    fg('Status', tSel('approval', opts([['draft', 'Draft: still checking the details'], ['approved', 'Approved: this happened as written']], s.approval || 'draft'))) +
+    '</div>' + tChk('can_publish', s.can_publish, 'OK to describe in published content (following the privacy notes above)') +
+    '<p class="help" style="margin:-4px 0 10px">Drafts use a story only when it’s Approved and OK to publish.</p>' + recButtons('story', s.id) + '</div>';
+}
+function kbStoriesHtml() {
+  var ss = state.kb.stories, ed = state.kbEdit.story, usable = ss.filter(function (s) { return s.approval === 'approved' && s.can_publish; }).length;
+  return '<div class="card"><div class="card-head"><p class="card-title">Client success stories</p><p class="card-sub">' + usable + ' of ' + ss.length + ' ready for drafts</p></div>' +
+    '<p class="hint" style="margin-bottom:8px">Real transactions only. Drafts pick the stories that fit the community and question, follow your privacy notes, and never invent or embellish a client, outcome, saving or piece of feedback.</p>' +
+    (ed === 'new' ? storyForm({}) : '<div class="act-buttons" style="margin:0 0 8px"><button class="btn btn-primary btn-sm" type="button" data-recnew="story">Add a story</button></div>') +
+    ss.map(function (s) {
+      if (ed === s.id) return '<div class="kb-rec">' + storyForm(s) + '</div>';
+      return '<div class="kb-rec"><div class="kb-rec-head"><div class="kb-rec-title">' + esc(s.title) + '</div><button class="btn-link" type="button" data-recedit="story" data-rid="' + esc(s.id) + '">Edit</button></div>' +
+        '<div class="chips">' + (s.approval === 'approved' ? '<span class="chip ok">Approved</span>' : '<span class="chip warn">Draft</span>') + (s.can_publish ? '<span class="chip ok">OK to publish</span>' : '<span class="chip">Private</span>') +
+        [marketName(s.market_id) || s.community, s.transaction_date ? fmtDay(s.transaction_date) : '', s.transaction_type, s.client_type].filter(Boolean).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' +
+        (s.outcome || s.situation ? '<p class="kb-rec-text">' + esc(s.outcome || s.situation) + '</p>' : '') + '</div>';
+    }).join('') + (ss.length ? '' : '<div class="small muted">No stories yet.</div>') + '</div>';
+}
+
+/* --- reviews --- */
+function reviewForm(r) {
+  return '<div class="box" data-recform="review" data-rid="' + esc(r.id || '') + '"><div class="form-grid">' +
+    fg('Review text (exact words)', tArea('text', r.text, 5, '', 10000), true, 'Paste it exactly as the client wrote it. Drafts quote reviews word for word or not at all.') +
+    fg('Reviewer display name', tIn('reviewer', r.reviewer, 'e.g. Dana R.')) + fg('Review date', tIn('review_date', r.review_date, '', 'date')) +
+    fg('Platform', tSel('platform', opts(['Google', 'Zillow', 'Realtor.com', 'Facebook', 'Homes.com', 'FastExpert', 'RateMyAgent', 'Other'], r.platform, 'Pick one'))) +
+    fg('Rating', tSel('rating', opts([['5', '5 stars'], ['4', '4 stars'], ['3', '3 stars'], ['2', '2 stars'], ['1', '1 star']], r.rating != null ? String(Math.round(r.rating)) : '', 'None'))) +
+    fg('Agent the review is about', tIn('agent', r.agent, 'e.g. Josh Cotton'), false, 'Reviews are only ever credited to this person.') +
+    fg('Community', tSel('market_id', marketOpts(r.market_id))) +
+    fg('Transaction type', tSel('transaction_type', opts(state.kbSchema.transaction_types, r.transaction_type, 'Not stated'))) +
+    fg('Client type', tSel('client_type', opts(state.kbSchema.client_types, r.client_type, 'Not stated')), false, 'Only if you know it. Drafts never guess.') +
+    fg('Link to the review', tIn('source_url', r.source_url, 'https://', 'url')) + fg('Topics and tags', tIn('tags', (r.tags || []).join(', '), 'e.g. negotiation, relocation')) +
+    '</div>' + tChk('can_publish', r.can_publish, 'OK to quote in published content') + recButtons('review', r.id) + '</div>';
+}
+function kbReviewsHtml() {
+  var rs = state.kb.reviews, ed = state.kbEdit.review, q = state.kbRevQ.toLowerCase();
+  var shown = rs.filter(function (r) { return !q || [r.text, r.reviewer, r.platform, r.agent, r.community, marketName(r.market_id)].join(' ').toLowerCase().indexOf(q) >= 0; });
+  var ok = rs.filter(function (r) { return r.can_publish; }).length;
+  var imp = state.kbEdit.import;
+  return '<div class="card"><div class="card-head"><p class="card-title">Reviews &amp; testimonials</p><p class="card-sub">' + ok + ' of ' + rs.length + ' OK to quote</p></div>' +
+    '<p class="hint" style="margin-bottom:8px">Your verified reviews. Drafts quote them word for word, credit only the agent named, and never assume details the review doesn’t state (like a first-time buyer).</p>' +
+    (ed === 'new' ? reviewForm({ can_publish: true }) : imp ? importForm() :
+      '<div class="act-buttons" style="margin:0 0 8px"><button class="btn btn-primary btn-sm" type="button" data-recnew="review">Add a review</button><button class="btn btn-ghost btn-sm" type="button" data-import>Import reviews</button></div>') +
+    (rs.length > 5 ? '<input type="text" id="kb-rev-q" placeholder="Search reviews" value="' + esc(state.kbRevQ) + '" aria-label="Search reviews" style="margin:4px 0 8px">' : '') +
+    shown.slice(0, state.kbRevLimit).map(function (r) {
+      if (ed === r.id) return '<div class="kb-rec">' + reviewForm(r) + '</div>';
+      return '<div class="kb-rec"><div class="kb-rec-head"><div class="kb-rec-title">' + esc(r.reviewer || 'Client') + (r.rating ? ' <span class="small muted">' + '★'.repeat(Math.round(r.rating)) + '</span>' : '') + '</div><button class="btn-link" type="button" data-recedit="review" data-rid="' + esc(r.id) + '">Edit</button></div>' +
+        '<div class="chips">' + (r.can_publish ? '<span class="chip ok">OK to quote</span>' : '<span class="chip warn">Not approved</span>') + [r.platform, r.review_date ? fmtDay(r.review_date) : '', r.agent, marketName(r.market_id) || r.community].filter(Boolean).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' +
+        '<p class="kb-rec-text">' + esc(r.text) + '</p></div>';
+    }).join('') +
+    (shown.length > state.kbRevLimit ? '<div class="act-buttons"><button class="btn btn-ghost btn-sm" type="button" data-revmore>Show more (' + (shown.length - state.kbRevLimit) + ')</button></div>' : '') +
+    (rs.length ? '' : '<div class="small muted">No reviews yet.</div>') + '</div>';
+}
+function importForm() {
+  return '<div class="box" data-importbox><p class="small" style="margin:0 0 8px">Paste rows from a spreadsheet (with the header row) or choose a CSV file. Needed: a column named <b>Review</b>. Optional: Reviewer, Date, Platform, Rating, Agent, Community, URL, Transaction type, Client type, Tags. Duplicates are skipped.</p>' +
+    '<textarea rows="6" data-impt placeholder="Reviewer&#9;Date&#9;Platform&#9;Review&#9;Rating"></textarea>' +
+    '<div class="act-buttons" style="margin:8px 0"><label class="btn btn-ghost btn-sm" style="cursor:pointer">Choose a CSV file<input type="file" hidden data-impfile accept=".csv,.tsv,.txt,text/csv,text/plain"></label></div>' +
+    '<div class="form-grid">' + fg('Platform, if the rows don’t say', '<select data-impplat>' + opts(['Google', 'Zillow', 'Realtor.com', 'Facebook', 'Other'], '', 'Leave blank') + '</select>') +
+    fg('Agent, if the rows don’t say', '<input type="text" data-impagent placeholder="e.g. Josh Cotton">') + '</div>' +
+    '<label class="kb-check"><input type="checkbox" data-impok><span>These are real, unedited reviews and OK to quote in published content</span></label>' +
+    '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-impgo>Import</button><button class="btn btn-ghost btn-sm" type="button" data-reccancel>Cancel</button></div></div>';
+}
+
+/* --- numbers & credentials --- */
+function factForm(f) {
+  return '<div class="box" data-recform="fact" data-rid="' + esc(f.id || '') + '"><div class="form-grid">' +
+    fg('Type', tSel('kind', opts([['metric', 'Number'], ['credential', 'Credential'], ['certification', 'Certification'], ['award', 'Award']], f.kind || 'metric'))) +
+    fg('Name', tIn('name', f.name, 'e.g. Homes sold in Nocatee')) + fg('Value', tIn('value', f.value, 'e.g. 48')) +
+    fg('Whose is it?', tSel('scope', opts([['team', 'The team'], ['individual', 'One agent'], ['brokerage', 'The brokerage']], f.scope || 'team'))) +
+    fg('Agent name (if one agent)', tIn('person', f.person, 'e.g. Josh Cotton')) + fg('Reporting period', tIn('period', f.period, 'e.g. 2025, or Jan–Nov 2026')) +
+    fg('Date verified', tIn('verified_on', f.verified_on, '', 'date')) + fg('Source', tIn('source', f.source, 'e.g. MLS report, or a link')) +
+    fg('Status', tSel('approval', opts([['draft', 'Draft: not checked yet'], ['approved', 'Approved: use it in content']], f.approval || 'draft'))) +
+    fg('Notes (optional)', tArea('notes', f.notes, 2), true) + '</div>' + recButtons('fact', f.id) + '</div>';
+}
+function kbNumbersHtml() {
+  var fs = state.kb.facts, ed = state.kbEdit.fact;
+  // The latest approved value for the same name and owner wins; older ones are marked.
+  var latest = {};
+  fs.filter(function (f) { return f.approval === 'approved'; }).forEach(function (f) {
+    var k = f.name.trim().toLowerCase() + '|' + (f.scope === 'individual' ? String(f.person || '').toLowerCase() : f.scope), w = f.verified_on || String(f.updated_at).slice(0, 10);
+    if (!latest[k] || w > latest[k].w) latest[k] = { id: f.id, w: w };
+  });
+  var isOld = function (f) { var k = f.name.trim().toLowerCase() + '|' + (f.scope === 'individual' ? String(f.person || '').toLowerCase() : f.scope); return f.approval === 'approved' && latest[k] && latest[k].id !== f.id; };
+  var row = function (f) {
+    if (ed === f.id) return '<div class="kb-rec">' + factForm(f) + '</div>';
+    return '<div class="kb-rec"><div class="kb-rec-head"><div class="kb-rec-title">' + esc(f.name) + ': ' + esc(f.value) + '</div><button class="btn-link" type="button" data-recedit="fact" data-rid="' + esc(f.id) + '">Edit</button></div>' +
+      '<div class="chips">' + (isOld(f) ? '<span class="chip">Replaced by a newer one</span>' : f.approval === 'approved' ? '<span class="chip ok">Approved</span>' : '<span class="chip warn">Draft</span>') +
+      '<span class="chip">' + esc(f.scope === 'individual' ? (f.person || 'One agent') : f.scope === 'brokerage' ? 'Brokerage' : 'Team') + '</span>' +
+      [f.period, f.verified_on ? 'Verified ' + fmtDay(f.verified_on) : ''].filter(Boolean).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' +
+      (f.source ? '<p class="kb-rec-text">Source: ' + esc(f.source) + '</p>' : '') + '</div>';
+  };
+  var metrics = fs.filter(function (f) { return f.kind === 'metric'; }), creds = fs.filter(function (f) { return f.kind !== 'metric'; });
+  var cf = state.kbConflicts;
+  return '<div class="card"><div class="card-head"><p class="card-title">Verified numbers &amp; credentials</p><p class="card-sub">' + fs.filter(function (f) { return f.approval === 'approved'; }).length + ' approved</p></div>' +
+    '<p class="hint" style="margin-bottom:8px">The only numbers about your business a draft may state. Each draft uses the latest approved value, says whether it’s the team’s or one agent’s, and gives the period.</p>' +
+    (ed === 'new' ? factForm({}) : '<div class="act-buttons" style="margin:0 0 8px"><button class="btn btn-primary btn-sm" type="button" data-recnew="fact">Add a number or credential</button></div>') +
+    (metrics.length ? '<p class="section-label">Numbers</p>' + metrics.map(row).join('') : '') +
+    (creds.length ? '<p class="section-label">Credentials, certifications and awards</p>' + creds.map(row).join('') : '') +
+    (fs.length ? '' : '<div class="small muted">Nothing saved yet.</div>') + '</div>' +
+    '<div class="card"><div class="card-head"><p class="card-title">Outdated numbers on your website</p></div>' +
+    '<p class="hint" style="margin-bottom:8px">Compares your approved numbers with the titles, descriptions and headings Local Signal has read from your site. Your website host blocks full-page reads, so numbers in the body of a page aren’t checked.</p>' +
+    (cf == null ? '' : cf.loading ? '<div class="small muted">Checking…</div>' : cf.error ? '<div class="small" style="color:var(--red)">' + esc(cf.error) + '</div>' :
+      cf.data.length ? cf.data.map(function (c) { return '<div class="kb-rec"><div class="kb-rec-title small">' + esc(c.title || c.url) + '</div><p class="small" style="margin:4px 0 0">Says “' + esc(c.found) + '”. Your ' + (c.kind === 'older' ? 'newer' : 'approved') + ' number: <b>' + esc(c.fact) + ': ' + esc(c.value) + '</b>.</p><a class="small" href="' + esc(c.url) + '" target="_blank" rel="noopener">' + esc(c.url.replace(/^https?:\/\/(www\.)?/, '')) + '</a></div>'; }).join('')
+        : '<div class="small">No conflicts found in ' + fmtNum(cf.pages) + ' pages.</div>') +
+    '<div class="act-buttons"><button class="btn btn-ghost btn-sm" type="button" data-conflicts>Check my website</button></div></div>';
+}
+
+/* --- content rules --- */
+function kbRulesHtml() {
+  var rs = state.kb.rules;
+  return '<div class="card"><div class="card-head"><p class="card-title">Content rules</p><p class="card-sub">Applied to every draft, format and recommendation</p></div>' +
+    '<p class="hint" style="margin-bottom:8px">Business-wide requirements and claims you never make. These come first: when anything else disagrees, the rule wins. Untick a rule to pause it.</p>' +
+    rs.map(function (r) {
+      return '<div class="kb-rule"><input type="checkbox" data-ruleon="' + esc(r.id) + '"' + (r.active ? ' checked' : '') + ' aria-label="Rule on"><textarea rows="2" data-ruletext="' + esc(r.id) + '" aria-label="Rule">' + esc(r.text) + '</textarea><button class="btn-link danger" type="button" data-ruledel="' + esc(r.id) + '" style="margin-top:12px">Delete</button></div>';
+    }).join('') +
+    '<div class="market-row" style="margin-top:12px"><input type="text" id="kb-new-rule" placeholder="Add a rule, e.g. Never name a specific builder" aria-label="New rule"><button class="btn btn-ghost btn-sm" type="button" id="kb-add-rule">Add</button></div></div>';
+}
+
+/* --- "Save to knowledge base": suggestions waiting for approval --- */
+var KIND_NAMES = { opinion: 'Opinion', experience: 'First-hand experience', example: 'Client example', statistic: 'Number', correction: 'Correction', preference: 'Writing preference', rule: 'Content rule', other: 'Knowledge' };
+var ORIGIN_NAMES = { write_it: 'From Write it', draft_edit: 'From a draft edit', correction: 'A correction', manual: 'Added by you' };
+function destOptions(s) {
+  var cur = s.target_type + '|' + (s.target_id || '');
+  var one = function (v, l) { return '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(l) + '</option>'; };
+  var master = kbProfiles('master')[0], voice = kbProfiles('voice')[0];
+  var group = function (label, kind) { var ps = kbProfiles(kind).filter(function (p) { return p.status !== 'archived'; }); return ps.length ? '<optgroup label="' + esc(label) + '">' + ps.map(function (p) { return one(kind + '|' + p.id, p.name); }).join('') + '</optgroup>' : ''; };
+  return group('Communities', 'community') + group('Expertise', 'expertise') +
+    (master ? one('master|' + master.id, 'Knowledge profile') : '') + (voice ? one('voice|' + voice.id, 'Voice & writing style') : '') +
+    one('story|', 'New client story') + one('fact|', 'Numbers & credentials') + one('rule|', 'Content rules');
+}
+function fieldOptions(kind, cur) { return kbFields(kind).map(function (f) { return '<option value="' + esc(f.key) + '"' + (f.key === cur ? ' selected' : '') + '>' + esc(f.label) + '</option>'; }).join(''); }
+function sugCard(s) {
+  var kind = s.target_type, hasField = ['community', 'expertise', 'voice'].indexOf(kind) >= 0;
+  return '<div class="kb-sug" data-sug="' + esc(s.id) + '"><div class="row-between"><span class="chip">' + esc(KIND_NAMES[s.kind] || 'Knowledge') + '</span><span class="small muted">' + esc(ORIGIN_NAMES[s.origin] || '') + '</span></div>' +
+    '<textarea rows="3" data-sugtext aria-label="What to save">' + esc(s.text) + '</textarea>' +
+    (s.reason ? '<p class="small muted" style="margin:0 0 6px">' + esc(s.reason) + '</p>' : '') +
+    (s.duplicate_of ? '<p class="small kb-warn" style="margin:0 0 6px">Looks like it’s already saved in ' + esc(s.duplicate_of) + '.</p>' : '') +
+    (s.contradicts ? '<p class="small kb-warn" style="margin:0 0 6px">Disagrees with what’s saved: ' + esc(s.contradicts) + '</p>' : '') +
+    (s.origin === 'draft_edit' ? '<p class="small muted" style="margin:0 0 6px">This came from a draft. Save it only if it’s your own first-hand knowledge, opinion or preference.</p>' : '') +
+    '<div class="form-grid"><div class="form-group"><label>Save to</label><select data-sugdest>' + destOptions(s) + '</select></div>' +
+    '<div class="form-group" data-sugfieldwrap' + (hasField ? '' : ' hidden') + '><label>Section</label><select data-sugfield>' + (hasField ? fieldOptions(kind, s.target_field) : '') + '</select></div></div>' +
+    '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-sugok>Save to knowledge base</button><button class="btn btn-ghost btn-sm" type="button" data-sugno>Not now</button></div></div>';
+}
+function bindSug(root, onDone) {
+  root.querySelectorAll('[data-sug]').forEach(function (card) {
+    if (card.dataset.bound) return; card.dataset.bound = '1';
+    var id = card.dataset.sug, dest = card.querySelector('[data-sugdest]'), fw = card.querySelector('[data-sugfieldwrap]'), fsel = card.querySelector('[data-sugfield]');
+    dest.addEventListener('change', function () { var k = dest.value.split('|')[0], has = ['community', 'expertise', 'voice'].indexOf(k) >= 0; fw.hidden = !has; fsel.innerHTML = has ? fieldOptions(k, k === 'voice' ? 'instructions' : 'additional') : ''; });
+    var decide = async function (ok, btn) {
+      btn.disabled = true;
+      var parts = dest.value.split('|');
+      try {
+        var r = await kapi('decide_suggestion', null, ok ? { id: id, decision: 'approve', text: card.querySelector('[data-sugtext]').value.trim(), target_type: parts[0], target_id: parts[1] || null, target_field: fsel.value || null } : { id: id, decision: 'reject' });
+        if (state.kb) state.kb.suggestions = state.kb.suggestions.filter(function (x) { return x.id !== id; });
+        toast(ok ? 'Saved to ' + (r.target_label || 'your knowledge base') : 'Skipped', 3500);
+        if (onDone) onDone(ok); else { renderKbNav(); renderKbSection(); }
+        if (ok) loadKb();
+      } catch (e) { btn.disabled = false; fail('Could not save: ')(e); }
+    };
+    card.querySelector('[data-sugok]').addEventListener('click', function () { decide(true, this); });
+    card.querySelector('[data-sugno]').addEventListener('click', function () { decide(false, this); });
+  });
+}
+async function suggestKnowledge(text, origin, extra) {
+  var r = await kapi('suggest', null, Object.assign({ business_id: state.bizId, text: text, origin: origin }, extra || {}), 90000);
+  if (state.kb) state.kb.suggestions.unshift(r.data);
+  renderKbNav();
+  return r.data;
+}
+function kbReviewHtml() {
+  var ss = state.kb.suggestions;
+  return '<div class="card"><div class="card-head"><p class="card-title">Waiting for your OK</p><p class="card-sub">' + ss.length + ' to review</p></div>' +
+    '<p class="hint" style="margin-bottom:8px">Things you asked to save. Nothing becomes permanent knowledge until you approve it, and you can change where it goes first.</p>' +
+    (ss.map(sugCard).join('') || '<div class="small muted">Nothing waiting.</div>') + '</div>';
+}
+
+/* --- events for the Business tab sections --- */
+function bindKbFields(root) {
+  root.querySelectorAll('textarea[data-kbf]').forEach(function (el) {
+    el.addEventListener('input', function () { var c = el.parentNode.querySelector('[data-kbcount]'); if (c) c.textContent = countText(el.value.length, Number(el.maxLength)); kbQueue(el.dataset.pid, el.dataset.kbf, el.value); });
+    el.addEventListener('blur', function () { kbFlush(el.dataset.pid); });
+  });
+}
+function bindKb(root) {
+  bindKbFields(root);
+  root.querySelectorAll('details[data-gkey]').forEach(function (d) { d.addEventListener('toggle', function () { state.kbOpenGroup[d.dataset.gkey] = d.open; }); });
+  root.querySelectorAll('[data-kbopen]').forEach(function (b) {
+    b.addEventListener('click', function () { var id = b.dataset.kbopen; kbFlush(id); state.kbOpen[id] = !state.kbOpen[id]; renderKbSection(); var el = $('kb-' + id); if (el && state.kbOpen[id]) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  });
+  root.querySelectorAll('[data-history]').forEach(function (b) { b.addEventListener('click', function () { kbFlush(b.dataset.history); showHistory(b.dataset.history, root.querySelector('[data-history-box="' + b.dataset.history + '"]')); }); });
+  root.querySelectorAll('[data-rename]').forEach(function (inp) {
+    inp.addEventListener('change', async function () {
+      var p = kbProfile(inp.dataset.rename), name = inp.value.trim(); if (!p || !name || name === p.name) return;
+      try { await kapi('save_profile', null, { id: p.id, name: name }); p.name = name; toast('Renamed'); renderKbSection(); } catch (e) { fail('Could not rename: ')(e); }
+    });
+  });
+  var setStatus = async function (id, status, msg) { try { await kapi('save_profile', null, { id: id, status: status }); kbProfile(id).status = status; toast(msg); renderKbNav(); renderKbSection(); } catch (e) { fail('Could not update: ')(e); } };
+  root.querySelectorAll('[data-archive]').forEach(function (b) {
+    b.addEventListener('click', function () { if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Archive it? Drafts stop using it.'; return; } setStatus(b.dataset.archive, 'archived', 'Archived'); });
+  });
+  root.querySelectorAll('[data-unarchive]').forEach(function (b) { b.addEventListener('click', function () { setStatus(b.dataset.unarchive, 'active', 'Restored'); }); });
+  var addExp = $('kb-add-exp');
+  if (addExp) addExp.addEventListener('click', async function () {
+    var name = $('kb-new-exp').value.trim(); if (!name) return;
+    try { var r = await kapi('create_profile', null, { business_id: state.bizId, name: name }); state.kb.profiles.push(r.data); state.kbOpen[r.data.id] = true; toast('Category added'); renderKbNav(); renderKbSection(); }
+    catch (e) { fail('Could not add: ')(e); }
+  });
+  root.querySelectorAll('[data-parent]').forEach(function (sel) {
+    sel.addEventListener('change', async function () {
+      try { await kapi('save_parent', null, { business_id: state.bizId, market_id: sel.dataset.parent, parent_id: sel.value || null }); state.kb.markets.forEach(function (m) { if (m.id === sel.dataset.parent) m.parent_id = sel.value || null; }); toast('Saved'); renderKbSection(); }
+      catch (e) { fail('Could not save: ')(e); renderKbSection(); }
+    });
+  });
+  var addCom = $('kb-add-com');
+  if (addCom) addCom.addEventListener('click', async function () {
+    var name = $('kb-new-com').value.trim(), par = $('kb-new-com-par').value; if (!name) return;
+    addCom.disabled = true;
+    try {
+      var r = await api('save_market', null, { business_id: state.bizId, name: name, tier: Number($('kb-new-com-tier').value), kind: 'community' });
+      if (par) await kapi('save_parent', null, { business_id: state.bizId, market_id: r.data.id, parent_id: par });
+      state.markets.push(r.data); renderMarkets(); toast('Community added');
+      await loadKb();
+      var p = kbProfiles('community').filter(function (x) { return x.market_id === r.data.id; })[0]; if (p) { state.kbOpen[p.id] = true; renderKbSection(); }
+    } catch (e) { fail('Could not add: ')(e); } finally { addCom.disabled = false; }
+  });
+  // uploads
+  root.querySelectorAll('[data-upfile]').forEach(function (inp) {
+    inp.addEventListener('change', async function () {
+      var file = inp.files && inp.files[0], pid = inp.dataset.upfile, st = root.querySelector('[data-upstatus="' + pid + '"]');
+      if (!file) return;
+      st.textContent = 'Reading ' + file.name + '…';
+      try {
+        var text = await fileText(file);
+        if (!String(text || '').trim()) throw new Error('No text found in that file. A scanned PDF has no text to read.');
+        st.textContent = 'Saving…';
+        var r = await kapi('upload', null, { business_id: state.bizId, profile_id: pid, filename: file.name, mime: file.type, bytes: file.size, text: text }, 90000);
+        state.kb.uploads.unshift(r.data);
+        toast('Added ' + file.name + ': ' + fmtNum(r.data.chars) + ' characters' + (r.truncated ? ' (the first 300,000 were kept)' : ''), 5000);
+        kbFlushAll(); renderKbSection();
+      } catch (e) { st.textContent = ''; inp.value = ''; fail('Could not read that file: ')(e); }
+    });
+  });
+  root.querySelectorAll('[data-upview]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var box = root.querySelector('[data-upbox="' + b.dataset.upview + '"]');
+      if (box.innerHTML) { box.innerHTML = ''; return; }
+      box.innerHTML = '<div class="small muted">Loading…</div>';
+      try { var t = (await kapi('upload_text', { id: b.dataset.upview })).data.text; box.innerHTML = '<pre class="codebox" style="max-height:280px;overflow:auto;white-space:pre-wrap">' + esc(t.slice(0, 6000)) + (t.length > 6000 ? '\n… ' + fmtNum(t.length - 6000) + ' more characters' : '') + '</pre>'; }
+      catch (e) { box.innerHTML = '<div class="small" style="color:var(--red)">' + esc(e.message) + '</div>'; }
+    });
+  });
+  root.querySelectorAll('[data-updel]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Remove it?'; return; }
+      try { await kapi('delete_upload', null, { id: b.dataset.updel }); state.kb.uploads = state.kb.uploads.filter(function (u) { return u.id !== b.dataset.updel; }); toast('Removed'); kbFlushAll(); renderKbSection(); }
+      catch (e) { fail('Could not remove: ')(e); }
+    });
+  });
+  // stories, reviews, numbers
+  root.querySelectorAll('[data-recnew]').forEach(function (b) { b.addEventListener('click', function () { state.kbEdit = {}; state.kbEdit[b.dataset.recnew] = 'new'; renderKbSection(); }); });
+  root.querySelectorAll('[data-recedit]').forEach(function (b) { b.addEventListener('click', function () { state.kbEdit = {}; state.kbEdit[b.dataset.recedit] = b.dataset.rid; renderKbSection(); var f = root.querySelector('[data-recform]'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+  root.querySelectorAll('[data-reccancel]').forEach(function (b) { b.addEventListener('click', function () { state.kbEdit = {}; renderKbSection(); }); });
+  var LISTS = { story: 'stories', review: 'reviews', fact: 'facts' };
+  root.querySelectorAll('[data-recsave]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var kind = b.dataset.recsave, box = b.closest('[data-recform]'), body = readForm(box), id = box.dataset.rid;
+      body.business_id = state.bizId; if (id) body.id = id;
+      if (kind === 'story' && body.market_id && !body.community) body.community = marketName(body.market_id);
+      if (kind === 'review') { var old = id && state.kb.reviews.filter(function (x) { return x.id === id; })[0]; body.community = body.market_id ? marketName(body.market_id) : (old && old.community) || null; }
+      b.disabled = true;
+      try {
+        var r = await kapi('save_' + kind, null, body), list = state.kb[LISTS[kind]];
+        var i = list.map(function (x) { return x.id; }).indexOf(r.data.id);
+        if (i >= 0) list[i] = r.data; else list.unshift(r.data);
+        state.kbEdit = {}; toast('Saved'); renderKbNav(); renderKbSection();
+      } catch (e) { b.disabled = false; fail('Could not save: ')(e); }
+    });
+  });
+  root.querySelectorAll('[data-recdel]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Delete for good?'; return; }
+      var kind = b.dataset.recdel, id = b.closest('[data-recform]').dataset.rid;
+      try { await kapi('delete_' + kind, null, { id: id }); state.kb[LISTS[kind]] = state.kb[LISTS[kind]].filter(function (x) { return x.id !== id; }); state.kbEdit = {}; toast('Deleted'); renderKbNav(); renderKbSection(); }
+      catch (e) { fail('Could not delete: ')(e); }
+    });
+  });
+  var rq = $('kb-rev-q');
+  if (rq) rq.addEventListener('input', function () { state.kbRevQ = rq.value; clearTimeout(rq._t); rq._t = setTimeout(function () { renderKbSection(); var n = $('kb-rev-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
+  var more = root.querySelector('[data-revmore]');
+  if (more) more.addEventListener('click', function () { state.kbRevLimit += 50; renderKbSection(); });
+  var imp = root.querySelector('[data-import]');
+  if (imp) imp.addEventListener('click', function () { state.kbEdit = { import: true }; renderKbSection(); });
+  var ib = root.querySelector('[data-importbox]');
+  if (ib) {
+    ib.querySelector('[data-impfile]').addEventListener('change', async function () { var f = this.files && this.files[0]; if (f) ib.querySelector('[data-impt]').value = await f.text(); });
+    ib.querySelector('[data-impgo]').addEventListener('click', async function () {
+      var btn = this, text = ib.querySelector('[data-impt]').value;
+      if (!text.trim()) { toast('Paste the rows or choose a file first'); return; }
+      btn.disabled = true; btn.textContent = 'Importing…';
+      try {
+        var r = await kapi('import_reviews', null, { business_id: state.bizId, text: text, defaults: { platform: ib.querySelector('[data-impplat]').value, agent: ib.querySelector('[data-impagent]').value.trim(), can_publish: ib.querySelector('[data-impok]').checked } }, 60000);
+        toast('Imported ' + r.added + ' review' + (r.added === 1 ? '' : 's') + (r.duplicates ? '; skipped ' + r.duplicates + ' already saved' : '') + (r.skipped ? '; ' + r.skipped + ' rows had no review text' : ''), 6000);
+        state.kbEdit = {}; await loadKb();
+      } catch (e) { btn.disabled = false; btn.textContent = 'Import'; fail('Could not import: ')(e); }
+    });
+  }
+  var cbtn = root.querySelector('[data-conflicts]');
+  if (cbtn) cbtn.addEventListener('click', async function () {
+    state.kbConflicts = { loading: true }; renderKbSection();
+    try { var r = await kapi('fact_conflicts', { business_id: state.bizId }); state.kbConflicts = { data: r.data || [], pages: r.pages }; }
+    catch (e) { state.kbConflicts = { error: e.message }; }
+    renderKbSection();
+  });
+  // rules
+  root.querySelectorAll('[data-ruleon]').forEach(function (cb) {
+    cb.addEventListener('change', async function () {
+      var r = state.kb.rules.filter(function (x) { return x.id === cb.dataset.ruleon; })[0];
+      try { await kapi('save_rule', null, { id: r.id, text: r.text, active: cb.checked, sort: r.sort }); r.active = cb.checked; toast(cb.checked ? 'Rule on' : 'Rule paused'); renderKbNav(); }
+      catch (e) { cb.checked = !cb.checked; fail('Could not save: ')(e); }
+    });
+  });
+  root.querySelectorAll('[data-ruletext]').forEach(function (ta) {
+    ta.addEventListener('blur', async function () {
+      var r = state.kb.rules.filter(function (x) { return x.id === ta.dataset.ruletext; })[0], t = ta.value.trim();
+      if (!r || t === r.text) return;
+      if (!t) { ta.value = r.text; return; }
+      try { await kapi('save_rule', null, { id: r.id, text: t, active: r.active, sort: r.sort }); r.text = t; toast('Rule saved'); } catch (e) { fail('Could not save: ')(e); }
+    });
+  });
+  root.querySelectorAll('[data-ruledel]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Sure?'; return; }
+      try { await kapi('delete_rule', null, { id: b.dataset.ruledel }); state.kb.rules = state.kb.rules.filter(function (x) { return x.id !== b.dataset.ruledel; }); renderKbNav(); renderKbSection(); }
+      catch (e) { fail('Could not delete: ')(e); }
+    });
+  });
+  var addRule = $('kb-add-rule');
+  if (addRule) addRule.addEventListener('click', async function () {
+    var t = $('kb-new-rule').value.trim(); if (!t) return;
+    try { var r = await kapi('save_rule', null, { business_id: state.bizId, text: t, sort: (state.kb.rules.length + 1) * 10 }); state.kb.rules.push(r.data); toast('Rule added'); renderKbNav(); renderKbSection(); }
+    catch (e) { fail('Could not add: ')(e); }
+  });
+  bindSug(root);
+}
+
+/* ---------- Write it: answers from the knowledge base ---------- */
+var TAKE_Q = [['advice', 'tell', 'What do you tell clients about this?'], ['example', 'example', 'A real example (no client names)'], ['numbers', 'numbers', 'Numbers you know first-hand'], ['avoid', 'avoid', 'Anything to avoid saying']];
+function startPrefill(a) {
+  state.prefill[a.id] = { loading: true };
+  kapi('prefill', null, { action_id: a.id }, 130000).then(function (r) {
+    var d = r.data || {};
+    state.prefill[a.id] = { data: d };
+    var t = state.takes[a.id] = state.takes[a.id] || {}, orig = state.takeOrig[a.id] = {};
+    TAKE_Q.forEach(function (q) { var v = ((d.answers || {})[q[1]] || {}).text || ''; orig[q[0]] = v; if (!String(t[q[0]] || '').trim()) t[q[0]] = v; });
+  }).catch(function (e) {
+    state.prefill[a.id] = { error: e instanceof AuthError ? 'locked' : e.message };
+  }).then(function () { if (state.actOpen[a.id] === 'take') renderActions(); });
+}
+function takeForm(a) {
+  if (!state.takes[a.id]) {
+    // Start from the notes used last time, for this fix or another fix on the same question.
+    var prev = a.draft && a.draft.local_take;
+    if (!prev) (state.actions || []).forEach(function (x) { if (!prev && x.scenario_id === a.scenario_id && x.draft && x.draft.local_take) prev = x.draft.local_take; });
+    state.takes[a.id] = Object.assign({}, prev || {});
+  }
+  var pf = state.prefill[a.id];
+  if (!pf) { startPrefill(a); pf = state.prefill[a.id]; }
+  if (pf.loading) return '<div class="box" data-take="' + esc(a.id) + '"><div class="scan-status" style="margin:0"><div class="spinner"></div><span>Pulling what you’ve already saved about this…</span></div></div>';
+  var d = pf.data || { answers: {}, sources: [], rules: 0 }, t = state.takes[a.id], orig = state.takeOrig[a.id] || {};
+  var src = {}; (d.sources || []).forEach(function (s) { src[s.key] = s; });
+  var parts = (d.communities || []).concat(d.expertise || []).map(function (x) { return '<span class="kb-src">' + esc(x) + '</span>'; });
+  if (d.stories) parts.push('<span class="kb-src">' + d.stories + ' client stor' + (d.stories === 1 ? 'y' : 'ies') + '</span>');
+  if (d.reviews) parts.push('<span class="kb-src">' + d.reviews + ' review' + (d.reviews === 1 ? '' : 's') + '</span>');
+  if (d.facts) parts.push('<span class="kb-src">' + d.facts + ' verified number' + (d.facts === 1 ? '' : 's') + '</span>');
+  var head = pf.error ? '<p class="small" style="margin:0 0 10px;color:var(--orange)">Couldn’t read your knowledge base (' + esc(pf.error) + '). Answer what you can, or generate anyway.</p>'
+    : parts.length ? '<p class="small" style="margin:0 0 6px"><b>From your knowledge base:</b></p><div style="margin:0 0 10px">' + parts.join('') + '</div>'
+    : '<p class="small" style="margin:0 0 10px">Nothing saved about this yet. Answer what you can below, or fill in your <button class="btn-link" type="button" data-gotokb>knowledge base</button> so you’re not asked again.</p>';
+  head += '<p class="small muted" style="margin:0 0 12px">' + (d.rules ? 'Your ' + d.rules + ' content rules always apply. ' : '') + 'The draft never invents numbers or stories; it leaves a blank for you instead. <button class="btn-link" type="button" data-pfrefresh="' + esc(a.id) + '">Refresh</button></p>';
+  var answered = TAKE_Q.filter(function (q) { return String(((d.answers || {})[q[1]] || {}).text || '').trim(); });
+  var open = TAKE_Q.filter(function (q) { return answered.indexOf(q) < 0; });
+  var field = function (q, known) {
+    var ans = (d.answers || {})[q[1]] || {}, srcs = known ? (ans.sources || []).map(function (k) { return src[k]; }).filter(Boolean) : [];
+    var sk = a.id + '|' + q[0], sug = state.inlineSug[sk];
+    return '<div class="form-group"><label>' + esc(q[2]) + '</label><textarea rows="3" data-take-f="' + q[0] + '">' + esc(t[q[0]] || '') + '</textarea>' +
+      (srcs.length ? '<div class="kb-srcs">From: ' + srcs.map(function (s) { return '<span class="kb-src" title="' + esc(s.excerpt) + '">' + esc(s.label) + '</span>'; }).join('') + '</div>' : '') +
+      (sug && sug.data ? sugCard(sug.data) : sug && sug.loading ? '<div class="small muted" style="margin-top:6px">Finding where it belongs…</div>'
+        : '<div style="margin-top:6px"><button class="btn-link" type="button" data-kbsave="' + esc(sk) + '">' + (known ? 'Save your changes to the knowledge base' : 'Save this to your knowledge base') + '</button></div>') + '</div>';
+  };
+  return '<div class="box" data-take="' + esc(a.id) + '">' + head +
+    (answered.length ? '<p class="section-label" style="margin-top:0">Already answered from your knowledge base</p>' + answered.map(function (q) { return field(q, true); }).join('') : '') +
+    (open.length ? '<p class="section-label"' + (answered.length ? '' : ' style="margin-top:0"') + '>' + (answered.length ? 'Still open (optional)' : 'Your answers (optional)') + '</p><p class="help" style="margin:-4px 0 10px">Skip anything you don’t know.</p>' + open.map(function (q) { return field(q, false); }).join('') : '') +
+    '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-write="' + esc(a.id) + '">Generate draft</button><button class="btn btn-ghost btn-sm" type="button" data-close="' + esc(a.id) + '">Cancel</button></div></div>';
+}
+function takeSources(id) {
+  var pf = state.prefill[id] && state.prefill[id].data, t = state.takes[id] || {}, orig = state.takeOrig[id] || {}, out = {};
+  var label = {}; ((pf && pf.sources) || []).forEach(function (s) { label[s.key] = s.label; });
+  TAKE_Q.forEach(function (q) {
+    var v = String(t[q[0]] || '').trim(); if (!v) return;
+    var ans = pf && pf.answers && pf.answers[q[1]];
+    if (ans && ans.text && v === String(orig[q[0]] || '').trim()) out[q[0]] = (ans.sources || []).map(function (k) { return label[k]; }).filter(Boolean);
+    else if (ans && ans.text) out[q[0]] = ['Edited by you'].concat((ans.sources || []).map(function (k) { return label[k]; }).filter(Boolean));
+    else out[q[0]] = ['Typed by you'];
+  });
+  return out;
+}
+function bindTake(root) {
+  root.querySelectorAll('[data-kbsave]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var sk = b.dataset.kbsave, aid = sk.split('|')[0], key = sk.split('|')[1], text = String((state.takes[aid] || {})[key] || '').trim();
+      if (!text) { toast('Type something first'); return; }
+      var a = (state.actions || []).filter(function (x) { return x.id === aid; })[0] || {}, q = TAKE_Q.filter(function (x) { return x[0] === key; })[0];
+      state.inlineSug[sk] = { loading: true }; renderActions();
+      try { state.inlineSug[sk] = { data: await suggestKnowledge(text, 'write_it', { action_id: aid, context: q[2] + ' (for: ' + a.title + ')' }) }; }
+      catch (e) { delete state.inlineSug[sk]; fail('Could not save: ')(e); }
+      renderActions();
+    });
+  });
+  root.querySelectorAll('[data-take] [data-sug]').forEach(function (card) {
+    var sk = Object.keys(state.inlineSug).filter(function (k) { var s = state.inlineSug[k]; return s && s.data && s.data.id === card.dataset.sug; })[0];
+    bindSug(card.parentNode, function () { if (sk) delete state.inlineSug[sk]; renderActions(); });
+  });
+  root.querySelectorAll('[data-pfrefresh]').forEach(function (b) { b.addEventListener('click', function () { var id = b.dataset.pfrefresh; delete state.prefill[id]; Object.keys(state.takeOrig[id] || {}).forEach(function (k) { if ((state.takes[id] || {})[k] === state.takeOrig[id][k]) delete state.takes[id][k]; }); renderActions(); }); });
+  root.querySelectorAll('[data-gotokb]').forEach(function (b) { b.addEventListener('click', function () { gotoKb('master'); }); });
+  root.querySelectorAll('[data-quickdraft]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var id = b.dataset.quickdraft, a = (state.actions || []).filter(function (x) { return x.id === id; })[0] || {};
+      b.disabled = true; b.textContent = 'Starting…';
+      try {
+        await kapi('draft_start', null, { action_id: id, local_take: (a.draft && a.draft.local_take) || {}, take_sources: { all: ['Generated straight from your knowledge base'] } }, 40000);
+        toast('Writing the draft from your knowledge base. It takes a minute or two.', 4000);
+        await loadActions();
+      } catch (e) { b.disabled = false; b.textContent = 'Generate draft'; fail('Could not start the draft: ')(e); }
+    });
+  });
+}
+
+/* ---------- draft panel: knowledge used, and teaching Local Signal ---------- */
+var GROUP_NAMES = [['rules', 'Content rules'], ['facts', 'Verified numbers and credentials'], ['community', 'Community knowledge'], ['expertise', 'Expertise'], ['stories', 'Client stories'], ['reviews', 'Reviews'], ['background', 'Background and documents'], ['voice', 'Voice']];
+function knowledgeUsedHtml(d) {
+  var k = d.knowledge_used;
+  if (!k) return '<p class="small muted" style="margin:12px 0 0">This draft was written before your knowledge base was set up. Write it again to use what you’ve saved.</p>';
+  var used = k.used || [], items = k.items || [];
+  var picked = (k.communities || []).concat(k.expertise || []);
+  var ts = k.take_sources && Object.keys(k.take_sources).length ? '<p class="small" style="margin:8px 0 0"><b>Your answers came from:</b> ' + Object.keys(k.take_sources).map(function (q) {
+    var name = { advice: 'What you tell clients', example: 'Real example', numbers: 'Numbers', avoid: 'Avoid', all: 'Draft' }[q] || q;
+    return esc(name) + ' ← ' + esc((k.take_sources[q] || []).join(', ') || 'you');
+  }).join('; ') + '</p>' : '';
+  return '<div style="margin-top:12px"><p class="small" style="margin:0">' + (picked.length ? '<b>Picked for this draft:</b> ' + picked.map(esc).join(', ') + '. ' : '') + 'The writer used <b>' + used.length + '</b> of the ' + items.length + ' pieces it was given.</p>' + ts +
+    ((k.conflicts || []).length ? '<div class="box" style="border:1px solid var(--orange)"><p class="small kb-warn" style="margin:0 0 6px"><b>Your saved knowledge disagrees with itself:</b></p><ul class="small" style="margin:0;padding-left:18px">' + k.conflicts.map(function (c) { return '<li>' + esc(c) + '</li>'; }).join('') + '</ul><p class="small muted" style="margin:6px 0 0">The draft used the verified or newest piece. Fix the older one on the Business tab so it doesn’t come up again.</p></div>' : '') +
+    GROUP_NAMES.map(function (g) {
+      var its = items.filter(function (i) { return i.group === g[0]; }); if (!its.length) return '';
+      var n = its.filter(function (i) { return used.indexOf(i.key) >= 0; }).length;
+      return '<details class="kb-group"' + (n ? ' open' : '') + '><summary>' + esc(g[1]) + ' <span class="small muted">' + n + ' used of ' + its.length + '</span></summary>' +
+        its.map(function (i) { var on = used.indexOf(i.key) >= 0; return '<div class="kb-used"><b class="small">' + esc(i.label) + '</b>' + (on ? '<span class="chip ok">Used</span>' : '') + '<div class="small muted">' + esc(i.excerpt) + '</div></div>'; }).join('') + '</details>';
+    }).join('') + '</div>';
+}
+function teachHtml(d) {
+  var sug = state.inlineSug['teach:' + d.id];
+  return '<div class="box"><p class="small" style="margin:0 0 8px"><b>Teach Local Signal.</b> Correct something in this draft or add what you know. You approve it before it’s saved, and every draft after this one uses it.</p>' +
+    '<textarea rows="3" data-teach placeholder="e.g. The HOA in Twenty Mile is about $1,200 a year, not $900."></textarea>' +
+    '<div class="form-grid" style="margin-top:8px"><div class="form-group"><label>What is it?</label><select data-teachkind><option value="manual">Something I know or think</option><option value="correction">A correction</option><option value="pref">How I like to write</option></select></div></div>' +
+    (sug && sug.data ? sugCard(sug.data) : sug && sug.loading ? '<div class="small muted">Finding where it belongs…</div>' : '<div class="form-actions"><button class="btn btn-ghost btn-sm" type="button" data-teachgo>Suggest where to save it</button></div>') + '</div>';
+}
+function addedHtml(d) {
+  var add = state.addedText[d.id];
+  if (!add || !add.length) return '';
+  return '<div class="box"><p class="small" style="margin:0 0 6px"><b>You added new text in your edit.</b> Save any of it to your knowledge base? Only save your own first-hand knowledge, not rewording.</p>' +
+    add.map(function (s, i) { return '<div class="kb-added">' + esc(s) + '<div><button class="btn-link" type="button" data-addsave="' + i + '">Save this</button></div></div>'; }).join('') +
+    '<div class="form-actions"><button class="btn btn-ghost btn-sm" type="button" data-adddismiss>Dismiss</button></div></div>';
+}
+function addedSentences(before, after) {
+  var split = function (s) { return String(s || '').replace(/[#>*_|`]/g, ' ').replace(/([.!?])\s+/g, '$1\n').split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').replace(/^[-\d.)\s]+/, '').trim(); }).filter(function (x) { return x.length > 40; }); };
+  var old = {}; split(before).forEach(function (x) { old[x.toLowerCase()] = 1; });
+  return split(after).filter(function (x) { return !old[x.toLowerCase()]; }).slice(0, 4);
+}
+function bindKnowledgePanel(el, a, d, rerender) {
+  var go = el.querySelector('[data-teachgo]');
+  if (go) go.addEventListener('click', async function () {
+    var text = el.querySelector('[data-teach]').value.trim(), kind = el.querySelector('[data-teachkind]').value;
+    if (!text) { toast('Type something first'); return; }
+    var key = 'teach:' + d.id;
+    state.inlineSug[key] = { loading: true }; rerender();
+    try { state.inlineSug[key] = { data: await suggestKnowledge(text, kind === 'correction' ? 'correction' : 'manual', { action_id: a.id, context: (kind === 'pref' ? 'The owner says this is how they like to write. ' : '') + 'While reviewing the draft "' + (d.content && d.content.title || a.title) + '".' }) }; }
+    catch (e) { delete state.inlineSug[key]; fail('Could not save: ')(e); }
+    rerender();
+  });
+  el.querySelectorAll('[data-sug]').forEach(function (card) { bindSug(card.parentNode, function () { delete state.inlineSug['teach:' + d.id]; rerender(); }); });
+  el.querySelectorAll('[data-addsave]').forEach(function (b) {
+    b.addEventListener('click', async function () {
+      var s = (state.addedText[d.id] || [])[Number(b.dataset.addsave)]; if (!s) return;
+      b.disabled = true; b.textContent = 'Sorting…';
+      try { await suggestKnowledge(s, 'draft_edit', { action_id: a.id }); state.addedText[d.id].splice(Number(b.dataset.addsave), 1); toast('Added to To review on the Business tab', 4000); }
+      catch (e) { fail('Could not save: ')(e); }
+      rerender();
+    });
+  });
+  var dis = el.querySelector('[data-adddismiss]');
+  if (dis) dis.addEventListener('click', function () { delete state.addedText[d.id]; rerender(); });
 }
 
 /* ---------- start ---------- */
