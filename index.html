@@ -1976,7 +1976,7 @@ async function pollOnce(scanId) {
 var KAPI = 'https://tdosgzlsztliltnepmol.supabase.co/functions/v1/knowledge-api';
 function kapi(action, params, body, timeoutMs) { return callApi(KAPI, action, params, body, timeoutMs); }
 var KB_KEY = 'ls_kbsec';
-var KB_SECTIONS = [['profile', 'Profile'], ['master', 'Knowledge profile'], ['voice', 'Voice'], ['expertise', 'Expertise'], ['communities', 'Communities'], ['stories', 'Client stories'], ['reviews', 'Reviews'], ['numbers', 'Numbers'], ['rules', 'Rules'], ['review', 'To review']];
+var KB_SECTIONS = [['profile', 'Profile'], ['master', 'Knowledge profile'], ['voice', 'Voice'], ['expertise', 'Expertise'], ['communities', 'Communities'], ['experiences', 'Local experiences'], ['stories', 'Client stories'], ['reviews', 'Reviews'], ['numbers', 'Numbers'], ['rules', 'Rules'], ['review', 'To review']];
 var KB_HINTS = {
   profile: 'This is how Local Signal recognizes you in AI answers and what it uses when it writes recommendations and content.',
   other: 'Everything here is yours and saves as you type. When you tap Generate draft, Local Signal pulls only the pieces that fit that fix: your content rules first, then verified numbers, the community, your expertise, client stories and reviews, then your background and voice.',
@@ -2036,6 +2036,7 @@ function kbCount(sec) {
   if (sec === 'voice') { var v = kbProfiles('voice')[0]; return v ? filled(v) + '/' + kbFields('voice').length : ''; }
   if (sec === 'expertise' || sec === 'communities') { var l = act(sec === 'expertise' ? 'expertise' : 'community'); return l.filter(function (p) { return filled(p); }).length + '/' + l.length; }
   if (sec === 'stories') return kb.stories.length || '';
+  if (sec === 'experiences') return (kb.experiences || []).length || '';
   if (sec === 'reviews') return kb.reviews.length || '';
   if (sec === 'numbers') return kb.facts.length || '';
   if (sec === 'rules') return kb.rules.filter(function (r) { return r.active; }).length || '';
@@ -2073,7 +2074,7 @@ function renderKbSection() {
   showKbSection();
   if (state.kbSec === 'profile' || state.newBiz) return;
   if (!state.kb || !state.kbSchema) { root.innerHTML = '<div class="card"><div class="scan-status" style="margin:0"><div class="spinner"></div><span>Loading your knowledge base…</span></div></div>'; return; }
-  var fn = { master: kbMasterHtml, voice: kbVoiceHtml, expertise: kbExpertiseHtml, communities: kbCommunitiesHtml, stories: kbStoriesHtml, reviews: kbReviewsHtml, numbers: kbNumbersHtml, rules: kbRulesHtml, review: kbReviewHtml }[state.kbSec];
+  var fn = { master: kbMasterHtml, voice: kbVoiceHtml, expertise: kbExpertiseHtml, communities: kbCommunitiesHtml, experiences: kbExperiencesHtml, stories: kbStoriesHtml, reviews: kbReviewsHtml, numbers: kbNumbersHtml, rules: kbRulesHtml, review: kbReviewHtml }[state.kbSec];
   root.innerHTML = fn ? fn() : '';
   bindKb(root);
   if (state.kbSec === 'master') mountMaster();
@@ -2368,6 +2369,40 @@ function kbStoriesHtml() {
     }).join('') + (ss.length ? '' : '<div class="small muted">No stories yet.</div>') + '</div>';
 }
 
+/* --- local experiences --- */
+var EXP_STATUS = { tried: 'Been there', want_to_try: 'Want to try', researched: 'Researched' };
+function experienceForm(x, quick) {
+  var sc = state.kbSchema, cat = x.category || 'Restaurant and dining';
+  return '<div class="box" data-recform="experience" data-rid="' + esc(x.id || '') + '"' + (quick ? ' style="margin-top:0"' : '') + '>' + (quick ? '<p class="small" style="margin:0 0 10px"><b>Add a place.</b> Thirty seconds after you go somewhere new: a restaurant, a date-night spot, a park, a VPK or co-op you tried.</p>' : '') +
+    '<div class="form-grid">' +
+    fg('What kind of place', tSel('category', opts(sc.experience_categories || [], cat))) + fg('Name', tIn('name', x.name, 'e.g. The Lucky Snapper')) +
+    fg('Community', tSel('market_id', marketOpts(x.market_id))) + fg('Or another place', tIn('location', x.market_id ? '' : x.location, 'e.g. San Marco')) +
+    fg('Have you been?', tSel('status', opts(sc.experience_statuses || [], x.status || 'tried'))) + fg('When (optional)', tIn('visited_on', x.visited_on, '', 'date')) +
+    fg('Your experience', tArea('experience', x.experience, 3, 'What you did, what it was like, who it worked for in your household.', 20000), true) +
+    fg('Your opinion and recommendations', tArea('opinion', x.opinion, 3, 'What to order, when to go, what to skip.', 20000), true) +
+    fg('Interests it fits (optional)', tIn('tags', (x.tags || []).join(', '), 'e.g. date night, waterfront, outdoor seating'), true) +
+    '</div>' + tChk('can_publish', x.can_publish !== false, 'OK to mention in published content') +
+    '<p class="help" style="margin:-4px 0 10px">Drafts only describe places marked Been there as your own experience. Keep your kids’ schools unticked unless you’re comfortable naming them publicly.</p>' +
+    '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-recsave="experience">Save</button>' +
+    (x.id ? '<button class="btn btn-ghost btn-sm" type="button" data-recdel="experience" style="color:var(--red)">Delete</button><button class="btn btn-ghost btn-sm" type="button" data-reccancel>Cancel</button>' : '') + '</div></div>';
+}
+function kbExperiencesHtml() {
+  var xs = state.kb.experiences || [], ed = state.kbEdit.experience, q = (state.kbExpQ || '').toLowerCase();
+  var shown = xs.filter(function (x) { return !q || [x.name, x.category, x.location, marketName(x.market_id), x.experience, x.opinion, (x.tags || []).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0; });
+  var tried = xs.filter(function (x) { return x.status === 'tried'; }).length;
+  return '<div class="card"><div class="card-head"><p class="card-title">Local experiences</p><p class="card-sub">' + tried + ' been there · ' + (xs.length - tried) + ' to try or researched</p></div>' +
+    '<p class="hint" style="margin-bottom:12px">Your first-hand notes on places around Northeast Florida. A draft about date nights in Ponte Vedra Beach, things to do on weekends or VPK options near Nocatee pulls the entries that fit, and says which ones you’ve actually been to.</p>' +
+    (ed && ed !== 'new' ? '' : experienceForm({}, true)) +
+    (xs.length > 5 ? '<input type="text" id="kb-exp-q" placeholder="Search places" value="' + esc(state.kbExpQ || '') + '" aria-label="Search places" style="margin:12px 0 4px">' : '') +
+    shown.map(function (x) {
+      if (ed === x.id) return '<div class="kb-rec">' + experienceForm(x) + '</div>';
+      return '<div class="kb-rec"><div class="kb-rec-head"><div class="kb-rec-title">' + esc(x.name) + '</div><button class="btn-link" type="button" data-recedit="experience" data-rid="' + esc(x.id) + '">Edit</button></div>' +
+        '<div class="chips"><span class="chip ' + (x.status === 'tried' ? 'ok' : 'warn') + '">' + esc(EXP_STATUS[x.status] || x.status) + '</span>' + (x.can_publish ? '' : '<span class="chip">Private</span>') +
+        [x.category, marketName(x.market_id) || x.location, x.visited_on ? fmtDay(x.visited_on) : ''].filter(Boolean).map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div>' +
+        (x.opinion || x.experience ? '<p class="kb-rec-text">' + esc(x.opinion || x.experience) + '</p>' : '') + '</div>';
+    }).join('') + (xs.length ? '' : '<p class="small muted" style="margin:12px 0 0">Nothing yet. Your first entry takes about thirty seconds.</p>') + '</div>';
+}
+
 /* --- reviews --- */
 function reviewForm(r) {
   return '<div class="box" data-recform="review" data-rid="' + esc(r.id || '') + '"><div class="form-grid">' +
@@ -2476,7 +2511,7 @@ function destOptions(s) {
   var group = function (label, kind) { var ps = kbProfiles(kind).filter(function (p) { return p.status !== 'archived'; }); return ps.length ? '<optgroup label="' + esc(label) + '">' + ps.map(function (p) { return one(kind + '|' + p.id, p.name); }).join('') + '</optgroup>' : ''; };
   return group('Communities', 'community') + group('Expertise', 'expertise') +
     (master ? one('master|' + master.id, 'Knowledge profile') : '') + (voice ? one('voice|' + voice.id, 'Voice & writing style') : '') +
-    one('story|', 'New client story') + one('fact|', 'Numbers & credentials') + one('rule|', 'Content rules');
+    one('experience|', 'Local experiences') + one('story|', 'New client story') + one('fact|', 'Numbers & credentials') + one('rule|', 'Content rules');
 }
 function fieldOptions(kind, cur) { return kbFields(kind).map(function (f) { return '<option value="' + esc(f.key) + '"' + (f.key === cur ? ' selected' : '') + '>' + esc(f.label) + '</option>'; }).join(''); }
 function sugCard(s) {
@@ -2610,7 +2645,7 @@ function bindKb(root) {
   root.querySelectorAll('[data-recnew]').forEach(function (b) { b.addEventListener('click', function () { state.kbEdit = {}; state.kbEdit[b.dataset.recnew] = 'new'; renderKbSection(); }); });
   root.querySelectorAll('[data-recedit]').forEach(function (b) { b.addEventListener('click', function () { state.kbEdit = {}; state.kbEdit[b.dataset.recedit] = b.dataset.rid; renderKbSection(); var f = root.querySelector('[data-recform]'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
   root.querySelectorAll('[data-reccancel]').forEach(function (b) { b.addEventListener('click', function () { state.kbEdit = {}; renderKbSection(); }); });
-  var LISTS = { story: 'stories', review: 'reviews', fact: 'facts' };
+  var LISTS = { story: 'stories', review: 'reviews', fact: 'facts', experience: 'experiences' };
   root.querySelectorAll('[data-recsave]').forEach(function (b) {
     b.addEventListener('click', async function () {
       var kind = b.dataset.recsave, box = b.closest('[data-recform]'), body = readForm(box), id = box.dataset.rid;
@@ -2619,10 +2654,11 @@ function bindKb(root) {
       if (kind === 'review') { var old = id && state.kb.reviews.filter(function (x) { return x.id === id; })[0]; body.community = body.market_id ? marketName(body.market_id) : (old && old.community) || null; }
       b.disabled = true;
       try {
-        var r = await kapi('save_' + kind, null, body), list = state.kb[LISTS[kind]];
+        if (kind === 'experience' && !body.name) { toast('Name the place first'); b.disabled = false; return; }
+        var r = await kapi('save_' + kind, null, body), list = state.kb[LISTS[kind]] = state.kb[LISTS[kind]] || [];
         var i = list.map(function (x) { return x.id; }).indexOf(r.data.id);
         if (i >= 0) list[i] = r.data; else list.unshift(r.data);
-        state.kbEdit = {}; toast('Saved'); renderKbNav(); renderKbSection();
+        state.kbEdit = {}; toast(kind === 'experience' && !id ? 'Saved. Add another whenever you go somewhere new.' : 'Saved', 3500); renderKbNav(); renderKbSection();
       } catch (e) { b.disabled = false; fail('Could not save: ')(e); }
     });
   });
@@ -2633,6 +2669,11 @@ function bindKb(root) {
       try { await kapi('delete_' + kind, null, { id: id }); state.kb[LISTS[kind]] = state.kb[LISTS[kind]].filter(function (x) { return x.id !== id; }); state.kbEdit = {}; toast('Deleted'); renderKbNav(); renderKbSection(); }
       catch (e) { fail('Could not delete: ')(e); }
     });
+  });
+  var eq = $('kb-exp-q');
+  if (eq) eq.addEventListener('input', function () { state.kbExpQ = eq.value; clearTimeout(eq._t); eq._t = setTimeout(function () { renderKbSection(); var n = $('kb-exp-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
+  root.querySelectorAll('[data-recform="experience"] [data-rf="category"]').forEach(function (sel) {
+    sel.addEventListener('change', function () { var cb = sel.closest('[data-recform]').querySelector('[data-rf="can_publish"]'); if (/^School/.test(sel.value)) cb.checked = false; });
   });
   var rq = $('kb-rev-q');
   if (rq) rq.addEventListener('input', function () { state.kbRevQ = rq.value; clearTimeout(rq._t); rq._t = setTimeout(function () { renderKbSection(); var n = $('kb-rev-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
@@ -2785,7 +2826,7 @@ function bindTake(root) {
 }
 
 /* ---------- draft panel: knowledge used, and teaching Local Signal ---------- */
-var GROUP_NAMES = [['rules', 'Content rules'], ['facts', 'Verified numbers and credentials'], ['community', 'Community knowledge'], ['expertise', 'Expertise'], ['stories', 'Client stories'], ['reviews', 'Reviews'], ['background', 'Background and documents'], ['voice', 'Voice']];
+var GROUP_NAMES = [['rules', 'Content rules'], ['facts', 'Verified numbers and credentials'], ['community', 'Community knowledge'], ['experiences', 'Places you know'], ['expertise', 'Expertise'], ['stories', 'Client stories'], ['reviews', 'Reviews'], ['background', 'Background and documents'], ['voice', 'Voice']];
 function knowledgeUsedHtml(d) {
   var k = d.knowledge_used;
   if (!k) return '<p class="small muted" style="margin:12px 0 0">This draft was written before your knowledge base was set up. Write it again to use what you’ve saved.</p>';
