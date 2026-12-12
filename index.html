@@ -275,6 +275,33 @@ textarea { resize: vertical; min-height: 76px; }
 .pipe span { font-size: 12px; color: var(--fg-muted); }
 .pipe.good b { color: var(--green); }
 .opp-btns { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.opp-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.opp-head > div:first-child { min-width: 0; flex: 1 1 240px; }
+.seg-sm button { padding: 5px 10px; font-size: 12px; }
+.opp-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 6px; }
+.opp-focus { font-size: 12px; color: var(--fg-muted); margin: 0; }
+.opp-row { align-items: flex-start; }
+.opp-row .score { margin-top: 1px; min-width: 44px; }
+.score.imp-must { background: var(--green-dim); color: var(--green); }
+.score.imp-medium { background: var(--orange-dim); color: var(--orange); }
+.score.imp-lower { background: var(--bg-input); color: var(--fg-muted); }
+.opp-row.paused .name { color: var(--fg-muted); }
+.opp-no { font-family: var(--mono); font-size: 12px; color: var(--fg-dim); margin-right: 4px; }
+.opp-why { font-size: 13px; color: var(--fg-muted); margin: 6px 0 0; }
+.opp-more { margin-top: 4px; }
+.opp-more > summary { cursor: pointer; font-size: 12px; color: var(--accent); font-weight: 600; padding: 2px 0; }
+.opp-detail { margin-top: 8px; padding: 10px 12px; background: var(--bg-input); border-radius: var(--radius); font-size: 13px; }
+.imp-factors { display: grid; gap: 6px; margin-bottom: 10px; }
+.imp-f { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; }
+.imp-f > span { color: var(--fg-muted); }
+.imp-f > b { font-family: var(--mono); font-size: 12px; }
+.imp-f > i { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; display: block; }
+.imp-f > i > s { display: block; height: 100%; background: var(--accent); text-decoration: none; }
+.opp-detail ul { margin: 4px 0 8px; padding-left: 18px; }
+.opp-detail li { margin: 2px 0; }
+.opp-detail h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fg-dim); margin: 10px 0 2px; }
+.opp-detail a { color: var(--accent); overflow-wrap: anywhere; }
+.opp-note { color: var(--fg-muted); margin: 0 0 8px; }
 .editor { font-family: var(--mono); font-size: 13px !important; line-height: 1.5; min-height: 320px; }
 .shared { font-size: 13px; color: var(--fg-muted); margin: 6px 0 0; }
 .shared b { color: var(--fg); font-weight: 600; }
@@ -458,7 +485,12 @@ textarea { resize: vertical; min-height: 76px; }
       <div style="height:16px"></div>
 
       <div class="card">
-        <div class="card-head"><p class="card-title">Opportunity queue</p><p class="card-sub">score = market tier × priority × buying intent × how open the question is</p></div>
+        <div class="card-head opp-head">
+          <div><p class="card-title">Opportunity queue</p><p class="card-sub">ranked by importance: how close the asker is to hiring + how often it’s asked + room in AI answers + your edge</p></div>
+          <div class="seg seg-sm" id="focus-seg" role="group" aria-label="Who you want to work with right now">
+            <button type="button" data-focus="buyers">Buyers</button><button type="button" data-focus="balanced">Balanced</button><button type="button" data-focus="sellers">Sellers</button>
+          </div>
+        </div>
         <div id="ov-opps"><div class="empty">Nothing yet.</div></div>
       </div>
 
@@ -640,7 +672,7 @@ var GAP_NAMES = { content: 'No page answers it', content_quality: 'Your page nee
 var TODO_STATUSES = ['recommended', 'drafting', 'drafted', 'approved'], LIVE_STATUSES = ['published', 'retesting', 'improved', 'no_change'];
 var state = { passcode: '', unlocked: false, bizId: null, businesses: [], biz: null, markets: [], ov: null, filter: 'all', open: {}, newBiz: false,
   actions: null, actFilter: 'todo', actOpen: {}, recommending: {}, grading: {}, drafts: {}, edits: {}, takes: {}, draftView: {}, actPoll: null,
-  gridSel: null, repurposing: {}, fmtEdits: {}, fmtChecking: {} };
+  gridSel: null, repurposing: {}, fmtEdits: {}, fmtChecking: {}, oppFilter: 'all', oppAll: false, oppOpen: {} };
 var pollTimer = null, pollStarted = 0;
 
 /* ---------- helpers ---------- */
@@ -876,19 +908,7 @@ function renderOverview() {
 
   renderTrend(ov.trend || []);
 
-  // opportunity queue: highest-value prompts where AI doesn't name you yet
-  var opps = (ov.prompts || []).filter(function (p) { return p.is_active && p.status !== 'named'; });
-  opps.sort(function (a, b) {
-    return (b.opportunity || 0) - (a.opportunity || 0) || (a.market ? a.market.tier : 9) - (b.market ? b.market.tier : 9);
-  });
-  $('ov-opps').innerHTML = opps.length ? opps.slice(0, 6).map(function (p) {
-    return '<div class="list-row"><span class="score" title="Opportunity score (0–100)">' + esc(p.opportunity == null ? '–' : p.opportunity) + '</span><div class="grow"><div class="name">' + esc(p.prompt) + '</div><div class="chips">' +
-      statusChip(p) + tierChip(p.market) + (p.intent ? '<span class="chip">' + esc(INTENT_NAMES[p.intent] || p.intent) + '</span>' : '') + contentChip(p) + fixChip(p) + '</div></div>' +
-      '<div class="opp-btns">' + fixButton(p, 'btn btn-ghost btn-sm') + '<button class="btn-link" type="button" data-open-prompt="' + esc(p.id) + '">Answers</button></div></div>';
-  }).join('') + (opps.length > 6 ? '<p class="small muted" style="margin:10px 0 0">+' + (opps.length - 6) + ' more on the Prompts tab</p>' : '')
-    : '<div class="empty">' + (latest ? 'Every tracked prompt names you in at least one AI. 🎉' : 'Run a scan to find your gaps.') + '</div>';
-  bindOpenPrompt($('ov-opps'));
-  bindFix($('ov-opps'));
+  renderOpps();
   renderGrid();
   renderWins();
   renderPipeline();
@@ -897,6 +917,99 @@ function renderOverview() {
   $('ov-comps').innerHTML = comps.length ? comps.slice(0, 6).map(compRow).join('') : '<div class="empty">Competitors appear after a scan.</div>';
   $('ov-domains').innerHTML = doms.length ? doms.slice(0, 6).map(domRow).join('') : '<div class="empty">Sources appear after a scan.</div>';
 }
+
+// ---------- Opportunity queue: every question ranked by importance ----------
+var IMP_TIERS = { must: 'Must own', high: 'High', medium: 'Medium', lower: 'Lower' };
+var FOCUS_TEXT = {
+  buyers: 'Focused on buyers: seller questions count half, so they rank last.',
+  sellers: 'Focused on sellers: buyer-only questions count half, so they rank last.',
+  balanced: 'Balanced: buyer and seller questions count the same.'
+};
+function impOf(p) { return p.importance || { score: p.opportunity || 0, tier: 'lower', factors: {}, reasons: [], evidence: [] }; }
+function sortByImportance(list) {
+  return list.slice().sort(function (a, b) {
+    var x = impOf(a), y = impOf(b);
+    return (y.score - x.score) || ((x.off_focus ? 1 : 0) - (y.off_focus ? 1 : 0)) || ((y.factors.hire || 0) - (x.factors.hire || 0)) || ((y.factors.demand || 0) - (x.factors.demand || 0)) || (b.is_active ? 1 : 0) - (a.is_active ? 1 : 0);
+  });
+}
+function evidenceHtml(e) {
+  if (!/^https?:\/\//i.test(e)) return esc(e);
+  var host = e.replace(/^https?:\/\/(www\.)?/i, '').split(/[\/?#]/)[0];
+  return '<a href="' + esc(e.replace(/\s/g, '')) + '" target="_blank" rel="noopener">' + esc(host) + '</a>';
+}
+function impFactor(label, v, max, note) {
+  var pct = max ? Math.max(0, Math.min(100, Math.round(100 * (v || 0) / max))) : 0;
+  return '<div class="imp-f"><span>' + esc(label) + (note ? ' <small class="muted">· ' + esc(note) + '</small>' : '') + '</span><b>' + esc(v || 0) + '/' + max + '</b><i><s style="width:' + pct + '%"></s></i></div>';
+}
+function oppDetail(p) {
+  var m = impOf(p), f = m.factors || {}, focus = (state.ov && state.ov.focus) || 'balanced';
+  var html = '<div class="opp-detail">';
+  if (m.off_focus) html += '<p class="opp-note"><b>' + (m.side === 'seller' ? 'Seller question' : 'Buyer question') + '</b>: counts half while you’re focused on ' + esc(focus) + ' (' + esc(m.base) + ' → ' + esc(m.score) + ').</p>';
+  if (!m.researched) html += '<p class="opp-note">Estimated from the question type. This one hasn’t been researched yet.</p>';
+  html += '<div class="imp-factors">' +
+    impFactor('Close to hiring', f.hire, 35) +
+    impFactor('How often it’s asked', f.demand, 25) +
+    impFactor('Room in AI answers', f.ai, 20, m.ai_source === 'scan' ? 'from your latest scan' : 'estimate until scanned') +
+    impFactor('Your edge', f.edge, 20) + '</div>';
+  if (m.reasons && m.reasons.length) html += '<h4>Why it ranks here</h4><ul>' + m.reasons.map(function (r) { return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>';
+  if (m.move) html += '<h4>Best next move</h4><p style="margin:2px 0 8px">' + esc(m.move) + '</p>';
+  if (m.evidence && m.evidence.length) html += '<h4>Evidence</h4><p class="small muted" style="margin:2px 0 0">' + m.evidence.map(evidenceHtml).join(' · ') + (m.scored_on ? ' · scored ' + esc(fmtDate(/^\d{4}-\d{2}-\d{2}$/.test(m.scored_on) ? m.scored_on + 'T12:00:00' : m.scored_on)) : '') + '</p>';
+  return html + '</div>';
+}
+function oppRow(p, rank) {
+  var m = impOf(p), paused = !p.is_active;
+  var chips = '<span class="chip' + (m.tier === 'must' ? ' ok' : m.tier === 'high' ? ' t1' : m.tier === 'medium' ? ' warn' : '') + '">' + esc(IMP_TIERS[m.tier] || 'Lower') + '</span>' +
+    (paused ? '<span class="chip">Paused</span>' : statusChip(p)) +
+    (m.off_focus ? '<span class="chip">' + (m.side === 'seller' ? 'Seller' : 'Buyer') + ' · counts half</span>' : '') +
+    contentChip(p) + fixChip(p);
+  var btns = paused
+    ? '<button class="btn btn-ghost btn-sm" type="button" data-switch-on="' + esc(p.id) + '" title="Start tracking this question: it adds a check per AI engine to each scan">Switch on</button>'
+    : fixButton(p, 'btn btn-ghost btn-sm');
+  if (p.status && p.status !== 'not_scanned') btns += '<button class="btn-link" type="button" data-open-prompt="' + esc(p.id) + '">Answers</button>';
+  var open = !!state.oppOpen[p.id];
+  return '<div class="list-row opp-row' + (paused ? ' paused' : '') + '" data-opp="' + esc(p.id) + '">' +
+    '<span class="score imp-' + esc(m.tier) + '" title="Importance, out of 100">' + esc(m.score) + '%</span>' +
+    '<div class="grow"><div class="name"><span class="opp-no">#' + rank + '</span>' + esc(p.prompt) + '</div><div class="chips">' + chips + '</div>' +
+    (m.reasons && m.reasons.length ? '<p class="opp-why">' + esc(m.reasons[0]) + '</p>' : '') +
+    '<details class="opp-more" data-opp-more="' + esc(p.id) + '"' + (open ? ' open' : '') + '><summary>Why it ranks #' + rank + '</summary>' + oppDetail(p) + '</details></div>' +
+    '<div class="opp-btns">' + btns + '</div></div>';
+}
+function renderOpps() {
+  var ov = state.ov || {}, all = sortByImportance(ov.prompts || []), focus = ov.focus || 'balanced';
+  document.querySelectorAll('#focus-seg button').forEach(function (b) { b.classList.toggle('on', b.dataset.focus === focus); });
+  var rankOf = {};
+  all.forEach(function (p, i) { rankOf[p.id] = i + 1; });
+  var nActive = all.filter(function (p) { return p.is_active; }).length, nPaused = all.length - nActive;
+  var f = state.oppFilter;
+  var list = all.filter(function (p) { return f === 'all' || (f === 'tracking' ? p.is_active : !p.is_active); });
+  var shown = state.oppAll ? list : list.slice(0, 10);
+  var tools = '<div class="opp-tools"><p class="opp-focus">' + esc(FOCUS_TEXT[focus] || FOCUS_TEXT.balanced) + '</p>' +
+    '<div class="seg seg-sm" id="opp-filter">' + [['all', 'All ' + all.length], ['tracking', 'Tracking ' + nActive], ['paused', 'Paused ' + nPaused]].map(function (o) {
+      return '<button type="button" data-of="' + o[0] + '" class="' + (f === o[0] ? 'on' : '') + '">' + esc(o[1]) + '</button>';
+    }).join('') + '</div></div>';
+  var body = shown.length ? shown.map(function (p) { return oppRow(p, rankOf[p.id]); }).join('')
+    : '<div class="empty">' + (all.length ? (f === 'paused' ? 'No paused questions.' : 'No questions are being tracked yet.') : 'Add prompts on the Prompts tab and they’ll be ranked here.') + '</div>';
+  var more = list.length > 10 ? '<p style="margin:10px 0 0"><button class="btn-link" type="button" id="opp-more-btn">' + (state.oppAll ? 'Show the top 10' : 'Show all ' + list.length) + '</button></p>' : '';
+  $('ov-opps').innerHTML = tools + body + more;
+  var root = $('ov-opps');
+  root.querySelectorAll('#opp-filter button').forEach(function (b) { b.addEventListener('click', function () { state.oppFilter = b.dataset.of; state.oppAll = false; renderOpps(); }); });
+  if ($('opp-more-btn')) $('opp-more-btn').addEventListener('click', function () { state.oppAll = !state.oppAll; renderOpps(); });
+  root.querySelectorAll('[data-opp-more]').forEach(function (d) { d.addEventListener('toggle', function () { state.oppOpen[d.dataset.oppMore] = d.open; }); });
+  root.querySelectorAll('[data-switch-on]').forEach(function (b) { b.addEventListener('click', function () { b.disabled = true; b.textContent = 'Switching on…'; setActive(b.dataset.switchOn, true); }); });
+  bindOpenPrompt(root);
+  bindFix(root);
+}
+async function setFocus(focus) {
+  if (!state.ov || !state.bizId || state.ov.focus === focus) return;
+  var prev = state.ov.focus;
+  state.ov.focus = focus; renderOpps();
+  try {
+    await api('save_business', null, { id: state.bizId, client_focus: focus });
+    toast(focus === 'buyers' ? 'Ranking for buyers: seller questions count half' : focus === 'sellers' ? 'Ranking for sellers: buyer questions count half' : 'Ranking buyers and sellers the same');
+    await refreshOverview();
+  } catch (e) { state.ov.focus = prev; renderOpps(); fail('Could not change the focus: ')(e); }
+}
+document.querySelectorAll('#focus-seg button').forEach(function (b) { b.addEventListener('click', function () { setFocus(b.dataset.focus); }); });
 
 function statusChip(p) {
   var l = p.latest || {};
@@ -1153,7 +1266,7 @@ function renderGrid() {
   var foot = '<tr><th>All</th>' + g.markets.map(function (m) { return '<td class="tot">' + (m.share == null ? '–' : m.share + '%') + '</td>'; }).join('') + '<td></td></tr>';
   var focus = (g.focus || []).map(function (f, i) {
     var what = f.ok ? (f.open === f.ok ? 'AI names nobody' : f.visible ? 'named in ' + f.visible + ' of ' + f.ok : 'AI names others') : 'not scanned yet';
-    return '<li><span class="score" title="Total opportunity">' + esc(f.opportunity) + '</span><span class="grow"><b>' + esc(topicName[f.topic] || f.topic) + ' · ' + esc(marketName[f.market_id] || '') + '</b> <span class="muted">— ' + esc(f.prompts + ' question' + (f.prompts === 1 ? '' : 's') + ', ' + what) + '</span></span>' +
+    return '<li><span class="score" title="Total importance of the open questions here">' + esc(f.opportunity) + '</span><span class="grow"><b>' + esc(topicName[f.topic] || f.topic) + ' · ' + esc(marketName[f.market_id] || '') + '</b> <span class="muted">— ' + esc(f.prompts + ' question' + (f.prompts === 1 ? '' : 's') + ', ' + what) + '</span></span>' +
       '<button class="btn-link" type="button" data-cell="' + esc(f.topic + '|' + f.market_id) + '">Show</button></li>';
   }).join('');
   var detail = '';
@@ -1162,7 +1275,7 @@ function renderGrid() {
     var ps = c.prompts.map(promptById).filter(Boolean).sort(function (a, b) { return (b.opportunity || 0) - (a.opportunity || 0); });
     detail = '<div class="box"><div class="row-between"><b>' + esc((topicName[c.topic] || c.topic) + ' · ' + (marketName[c.market_id] || '')) + '</b><button class="btn-link" type="button" data-cell-close>Close</button></div>' +
       ps.map(function (p) {
-        return '<div class="list-row"><span class="score" title="Opportunity score (0–100)">' + esc(p.opportunity == null ? '–' : p.opportunity) + '</span><div class="grow"><div class="name">' + esc(p.prompt) + '</div><div class="chips">' + statusChip(p) + contentChip(p) + fixChip(p) + '</div></div>' +
+        return '<div class="list-row"><span class="score" title="Importance, out of 100">' + esc(p.opportunity == null ? '–' : p.opportunity) + '</span><div class="grow"><div class="name">' + esc(p.prompt) + '</div><div class="chips">' + statusChip(p) + contentChip(p) + fixChip(p) + '</div></div>' +
           '<div class="opp-btns">' + fixButton(p, 'btn btn-ghost btn-sm') + '<button class="btn-link" type="button" data-open-prompt="' + esc(p.id) + '">Answers</button></div></div>';
       }).join('') + '</div>';
   }
