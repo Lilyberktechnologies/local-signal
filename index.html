@@ -148,8 +148,19 @@ textarea { resize: vertical; min-height: 76px; }
 .delta-up { color: var(--green); } .delta-down { color: var(--red); }
 
 /* ---------- Engines ---------- */
-.engine-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 64px; align-items: center; gap: 10px; padding: 7px 0; font-size: 14px; }
+.engine-how { font-size: 13px; color: var(--fg-muted); margin: 0 0 6px; line-height: 1.45; }
+.engine-row { padding: 10px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.engine-how + .engine-row, .engine-row:first-child { border-top: 0; }
+.engine-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
 .engine-name { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+.engine-pct { font-family: var(--mono); font-size: 16px; font-weight: 600; }
+.engine-line { font-size: 13px; color: var(--fg-muted); margin-top: 6px; }
+.engine-line b { color: var(--fg); font-weight: 600; }
+.engine-line .bad { color: var(--red); }
+.engine-problem { margin-top: 8px; padding: 9px 11px; background: var(--red-dim); border-left: 3px solid var(--red); border-radius: 6px; font-size: 13px; line-height: 1.45; }
+.engine-problem p { margin: 0 0 5px; } .engine-problem p:last-child { margin-bottom: 0; }
+.engine-problem details { margin: 2px 0 5px; } .engine-problem summary { cursor: pointer; color: var(--fg-muted); font-size: 12px; }
+.engine-problem code { display: block; margin-top: 4px; font-family: var(--mono); font-size: 11px; white-space: pre-wrap; word-break: break-word; color: var(--fg-muted); }
 .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
 .dot.chatgpt { background: var(--green); } .dot.gemini { background: var(--accent); }
 .dot.claude { background: var(--purple); } .dot.perplexity { background: var(--orange); }
@@ -157,8 +168,6 @@ textarea { resize: vertical; min-height: 76px; }
 .bar > span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
 .bar.chatgpt > span { background: var(--green); } .bar.gemini > span { background: var(--accent); }
 .bar.claude > span { background: var(--purple); } .bar.perplexity > span { background: var(--orange); }
-.engine-val { font-family: var(--mono); font-size: 13px; text-align: right; white-space: nowrap; }
-.engine-err { font-size: 11px; color: var(--red); }
 
 /* ---------- Trend ---------- */
 .trend svg { width: 100%; height: auto; display: block; overflow: visible; }
@@ -307,7 +316,6 @@ textarea { resize: vertical; min-height: 76px; }
 }
 @media (max-width: 480px) {
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
-  .engine-row { grid-template-columns: 84px minmax(0, 1fr) 56px; }
   .key-row { flex-wrap: wrap; } .key-provider { width: auto; } .key-input { flex-basis: 100%; order: 3; }
   .biz-switch { max-width: 160px; }
   .tab { padding: 8px 10px; }
@@ -397,7 +405,7 @@ textarea { resize: vertical; min-height: 76px; }
     <div class="brand"><h1>Local Signal</h1><p>AI visibility for local businesses</p></div>
     <div class="header-right">
       <select id="biz-switch" class="biz-switch" aria-label="Business" hidden></select>
-      <button class="btn btn-ghost btn-sm" id="lock-btn" type="button">Lock</button>
+      <button class="btn btn-ghost btn-sm" id="logout-btn" type="button">Log out</button>
     </div>
   </div>
 
@@ -439,7 +447,7 @@ textarea { resize: vertical; min-height: 76px; }
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-head"><p class="card-title">Visibility by AI engine</p><p class="card-sub">latest full scan</p></div>
+          <div class="card-head"><p class="card-title">Visibility by AI engine</p><p class="card-sub" id="engines-sub">latest full scan</p></div>
           <div id="ov-engines"><div class="empty">No scans yet.</div></div>
         </div>
         <div class="card trend">
@@ -652,6 +660,70 @@ function fmtDate(d, withTime) {
   var s = dt.toLocaleDateString([], { month: 'short', day: 'numeric' });
   return withTime ? s + ', ' + dt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : s;
 }
+function fmtTime(d) { var dt = new Date(d); return isNaN(dt) ? '' : dt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
+
+// Why an AI's answers failed, in plain English, from the provider's error message.
+var PROVIDERS = {
+  chatgpt: { co: 'OpenAI', fix: 'Add credits at platform.openai.com → Settings → Billing.' },
+  claude: { co: 'Anthropic', fix: 'Add credits in the Anthropic Console (console.anthropic.com) → Plans & Billing. Turning on auto-reload there stops it running dry mid-scan.' },
+  gemini: { co: 'Google AI Studio', fix: 'Turn on billing for your Gemini key at ai.dev (Google AI Studio) → Billing.' },
+  perplexity: { co: 'Perplexity', fix: 'Add credits in your Perplexity API settings → Billing.' },
+};
+function explainEngineError(e, msg) {
+  var p = PROVIDERS[e] || { co: 'the AI provider', fix: '' }, name = ENGINE_NAMES[e] || e, m = String(msg || '');
+  if (/credit balance is too low|no credits remaining|insufficient_quota|insufficient (credits|funds|balance)|payment required|\b402\b/i.test(m))
+    return { why: 'Your ' + p.co + ' account ran out of credits', fix: p.fix };
+  if (/quota|free tier|resource has been exhausted|resource_exhausted|spending limit|usage limit/i.test(m))
+    return { why: 'Your ' + p.co + ' account hit its usage limit', fix: e === 'gemini' ? p.fix : 'Raise the limit or add credits in your ' + p.co + ' billing settings.' };
+  if (/rate.?limit|too many requests|\b429\b|overloaded|\b529\b/i.test(m))
+    return { why: name + ' was busy and turned the requests away (a rate limit)', fix: 'Nothing to do. This usually clears on its own, and the next scan asks again.' };
+  if (/api.?key|authenticat|unauthori[sz]ed|\b401\b|permission|forbidden|\b403\b/i.test(m))
+    return { why: p.co + ' rejected the API key', fix: 'Re-enter your ' + p.co + ' key on the Settings tab.' };
+  if (/not.?found|does not exist|deprecat|no longer|migrate|is now the|retired|unsupported/i.test(m))
+    return { why: p.co + ' changed or retired the model or service Local Signal uses', fix: 'Local Signal needs an update to switch models. Ask Claude to fix it.' };
+  if (/time.?out|timed out|abort|deadline/i.test(m))
+    return { why: name + ' took too long to answer', fix: 'Usually temporary. The next scan asks again.' };
+  return { why: name + ' returned an unexpected error', fix: 'See the exact error below. If it happens again next scan, ask Claude to look into it.' };
+}
+
+function engineCardHtml(ov, latest) {
+  var eng = ov.engines || [], errGroups = ov.engine_errors || [];
+  if (!eng.length) return '<div class="empty">No scans yet.</div>';
+  var label = {};
+  (ov.prompts || []).forEach(function (p) { label[p.id] = p.label || p.prompt; });
+  var nq = latest ? Number(latest.prompts_total) || 0 : 0, reps = latest ? Number(latest.repeats) || 1 : 1;
+  var how = nq ? '<p class="engine-how">Each AI was asked your ' + nq + ' questions' + (reps === 2 ? ' twice' : reps > 2 ? ' ' + reps + ' times' : '') +
+    (reps > 1 ? ' (' + nq * reps + ' answers)' : '') + '. The % is the share of its answers that named you.</p>' : '';
+  var s = ov.schedule;
+  var next = s && s.is_active && s.next_run_at ? ' The next scan (' + fmtDate(s.next_run_at, true) + ') asks again.' : '';
+  return how + ENGINES.map(function (e) {
+    var r = eng.filter(function (x) { return x.engine === e; })[0];
+    if (!r) return '';
+    var ok = Number(r.ok_checks) || 0, vis = Number(r.visible_checks) || 0, errs = Number(r.error_checks) || 0;
+    var share = ok ? Math.round(100 * vis / ok) : 0;
+    var line = ok ? 'Named you in <b>' + vis + '</b> of ' + ok + ' answers' : 'None of its answers came back';
+    if (errs) line += ' · <span class="bad">' + errs + ' more failed</span>';
+    var problem = '';
+    if (errs) {
+      var groups = errGroups.filter(function (g) { return g.engine === e; });
+      problem = '<div class="engine-problem">' + (groups.length ? groups.map(function (g) {
+        var x = explainEngineError(e, g.message);
+        var when = fmtDate(g.first_at, true) + (fmtTime(g.last_at) !== fmtTime(g.first_at) ? '–' + fmtTime(g.last_at) : '');
+        var qs = (g.scenario_ids || []).map(function (id) { return label[id]; }).filter(Boolean);
+        return '<p><b>Why ' + g.count + ' failed:</b> ' + esc(x.why) + ' (' + esc(when) + ').</p>' +
+          (x.fix ? '<p><b>Fix:</b> ' + esc(x.fix) + '</p>' : '') +
+          (qs.length ? '<p class="muted">Questions affected: ' + esc(qs.join(', ')) + '</p>' : '') +
+          '<details><summary>Exact error from ' + esc((PROVIDERS[e] || {}).co || ENGINE_NAMES[e]) + '</summary><code>' + esc(g.message) + '</code></details>';
+      }).join('') : '<p><b>Why ' + errs + ' failed:</b> the reason wasn’t recorded for this scan.</p>') +
+        '<p class="muted">Failed answers don’t count as misses: the ' + share + '% uses only the ' + ok + ' answers that came back.' + esc(next) + '</p></div>';
+    }
+    return '<div class="engine-row"><div class="engine-top"><span class="engine-name"><span class="dot ' + e + '"></span>' + ENGINE_NAMES[e] + '</span>' +
+      '<span class="engine-pct">' + (ok ? share + '%' : '–') + '</span></div>' +
+      '<div class="bar ' + e + '"><span style="width:' + Math.max(0, Math.min(100, share)) + '%"></span></div>' +
+      '<div class="engine-line">' + line + '</div>' + problem + '</div>';
+  }).join('');
+}
+
 function hostOf(url, title) {
   var h = String(url || '').replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0].toLowerCase();
   if (/vertexaisearch|googleusercontent/.test(h) && title) return String(title).toLowerCase().replace(/^www\./, '');
@@ -723,7 +795,7 @@ $('gate-form').addEventListener('submit', async function (e) {
     if (!(err instanceof AuthError)) $('gate-error').textContent = err.message;
   } finally { btn.disabled = false; btn.textContent = 'Unlock'; }
 });
-$('lock-btn').addEventListener('click', function () { lock('Locked. Enter your passcode to open the dashboard.'); });
+$('logout-btn').addEventListener('click', function () { lock('You’re logged out. Enter your passcode to open the dashboard.'); });
 $('error-close').addEventListener('click', hideError);
 
 /* ---------- tabs ---------- */
@@ -799,15 +871,8 @@ function renderOverview() {
   $('kpi-content-foot').textContent = (cov.with_partial_content ? cov.with_partial_content + ' more have a page that needs work' : 'prompts with a page on your site');
 
   // engines
-  var eng = ov.engines || [];
-  $('ov-engines').innerHTML = eng.length ? ENGINES.map(function (e) {
-    var r = eng.filter(function (x) { return x.engine === e; })[0];
-    if (!r) return '';
-    var share = Number(r.share) || 0, errs = Number(r.error_checks) || 0;
-    return '<div class="engine-row"><span class="engine-name"><span class="dot ' + e + '"></span>' + ENGINE_NAMES[e] + '</span>' +
-      '<div><div class="bar ' + e + '"><span style="width:' + Math.max(0, Math.min(100, share)) + '%"></span></div>' + (errs ? '<span class="engine-err">' + errs + ' failed</span>' : '') + '</div>' +
-      '<span class="engine-val">' + r.visible_checks + '/' + r.ok_checks + '</span></div>';
-  }).join('') : '<div class="empty">No scans yet.</div>';
+  $('engines-sub').textContent = latest ? 'latest full scan · ' + fmtDate(latest.scan_date, true) : 'latest full scan';
+  $('ov-engines').innerHTML = engineCardHtml(ov, latest);
 
   renderTrend(ov.trend || []);
 
