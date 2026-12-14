@@ -249,20 +249,33 @@ textarea { resize: vertical; min-height: 76px; }
 .comp-said { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .comp-said li { border-left: 3px solid var(--border); padding-left: 10px; color: var(--fg); }
 .comp-said .src { display: block; font-size: 11px; color: var(--fg-dim); }
-.comp-q { width: 100%; border-collapse: collapse; }
-.comp-q th, .comp-q td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-.comp-q th { font-size: 11px; color: var(--fg-dim); font-weight: 600; white-space: nowrap; }
-.comp-q td.num { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
-.comp-q .qtext { color: var(--fg); }
-.comp-q .qsub { display: block; font-size: 11px; color: var(--fg-dim); }
-.comp-q td.you0 { color: var(--red); } .comp-q td.you1 { color: var(--green); }
+.comp-note { margin: 0 0 6px; font-size: 12px; color: var(--fg-muted); }
+.h2h { display: grid; gap: 6px; margin: 0 0 6px; }
+.h2h-row { display: grid; grid-template-columns: minmax(0, 9.5em) 1fr auto; gap: 10px; align-items: center; }
+.h2h-who { font-weight: 500; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.h2h-track { height: 10px; border-radius: 99px; background: var(--bg-input); overflow: hidden; }
+.h2h-fill { display: block; height: 100%; border-radius: 99px; }
+.h2h-fill.them { background: var(--orange); } .h2h-fill.you { background: var(--green); }
+.h2h-val { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.cq-list { display: grid; gap: 8px; }
+.cq { border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 4px; }
+.cq-title { font-weight: 600; color: var(--fg); }
+.cq-prompt { font-size: 12px; color: var(--fg-dim); margin-bottom: 4px; }
+.cq-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 4.2em; gap: 10px; align-items: center; }
+.cq-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg); }
+.cq-val { font-family: var(--mono); font-size: 12px; text-align: right; white-space: nowrap; }
+.cq-row.you .cq-val { color: var(--green); } .cq-row.you.none .cq-val { color: var(--red); }
+.cq-eng { font-size: 11px; color: var(--fg-dim); margin: -2px 0 2px; }
+.pips { display: inline-flex; gap: 3px; }
+.pip { width: 9px; height: 9px; border-radius: 50%; background: var(--border); }
+.pip.on.them { background: var(--orange); } .pip.on.you { background: var(--green); }
 .comp-srcs { display: flex; flex-wrap: wrap; gap: 6px; }
 .comp-src { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: var(--bg-input); color: var(--fg-muted); }
 .comp-src b { color: var(--fg); font-weight: 600; }
 .comp-src.theirs { background: var(--orange-dim); color: var(--orange); } .comp-src.theirs b { color: var(--orange); }
 .comp-src.yours { background: var(--green-dim); color: var(--green); } .comp-src.yours b { color: var(--green); }
 .comp-places { font-size: 12px; color: var(--fg-dim); margin: 10px 0 0; line-height: 1.5; }
-@media (max-width: 560px) { .comp-detail { padding-left: 0; } .comp-q th:nth-child(2), .comp-q td.eng { display: none; } }
+@media (max-width: 560px) { .comp-detail { padding-left: 0; } }
 .empty { text-align: center; padding: 28px 16px; color: var(--fg-muted); font-size: 14px; }
 .empty h3 { font-size: 16px; color: var(--fg); margin: 0 0 8px; }
 
@@ -2104,21 +2117,33 @@ async function loadCompetitors() {
   finally { state.compLoading = false; }
 }
 var COMP_PAGE = 12;
+function compN(n, one, many) { return n + ' ' + (n === 1 ? one : (many || one + 's')); }
 function compWhy(c, t) {
-  var out = [], n = c.questions.length;
-  if (c.hiring_questions) out.push(c.hiring_questions === n ? 'All ' + (n === 1 ? 'of them are' : n + ' are') + ' “who should I hire” questions.' : c.hiring_questions + ' of the ' + n + ' are “who should I hire” questions.');
-  var mine = c.sources.filter(function (s) { return s.theirs; })[0];
-  if (mine) out.push('AI read their own site (' + mine.site + ') in ' + mine.answers + ' of these ' + c.answers + ' answers.');
+  var out = [], n = c.questions.length, nm = c.name;
+  if (c.hiring_questions) out.push(c.hiring_questions === n ? (n === 1 ? 'The question asks' : 'All ' + n + ' questions ask') + ' AI who to hire.' : c.hiring_questions + ' of these ' + n + ' questions ask AI who to hire.');
+  var own = c.sources.filter(function (s) { return s.theirs; })[0];
+  if (own) out.push(own.site + ' (' + nm + '’s own website) was a source in ' + own.answers + ' of the ' + c.answers + ' answers.');
   var others = c.sources.filter(function (s) { return !s.theirs && !s.yours; }).slice(0, 3);
-  if (others.length) out.push('Other sites AI read in those answers: ' + others.map(function (s) { return s.site + ' (' + s.answers + ')'; }).join(', ') + '.');
+  if (others.length) out.push('Other sources AI used most in those answers: ' + others.map(function (s, i) { return s.site + ' (' + (i ? s.answers : compN(s.answers, 'answer')) + ')'; }).join(', ') + '.');
   var top = c.engines.slice().sort(function (a, b) { return b.answers - a.answers; })[0];
-  if (top && c.engines.length > 1 && top.answers * 2 > c.answers) out.push('Most of it comes from ' + (ENGINE_NAMES[top.engine] || top.engine) + ' (' + top.answers + ' of ' + c.answers + ' answers).');
-  else if (top && c.engines.length === 1) out.push('Only ' + (ENGINE_NAMES[top.engine] || top.engine) + ' named them.');
-  var y = c.you_on_their_questions;
-  if (y.answers) out.push('On these ' + (n === 1 ? 'question' : n + ' questions') + ', AI named you in ' + y.named + ' of ' + y.answers + ' answers.');
-  if (c.seller_questions) out.push(c.seller_questions + ' of the ' + n + (c.seller_questions === 1 ? ' is a seller question' : ' are seller questions') + '.');
-  if (c.same_brokerage && state.comp.brokerage) out.push('AI describes them as part of ' + state.comp.brokerage + ', your brokerage.');
+  if (top && c.engines.length > 1 && top.answers * 2 > c.answers) out.push((ENGINE_NAMES[top.engine] || top.engine) + ' gave most of these answers (' + top.answers + ' of ' + c.answers + ').');
+  else if (top && c.engines.length === 1) out.push('Only ' + (ENGINE_NAMES[top.engine] || top.engine) + ' named ' + nm + '.');
+  if (c.seller_questions) {
+    var focus = state.ov && state.ov.focus;
+    out.push((c.seller_questions === 1 ? '1 of the ' + n + ' is a seller question' : c.seller_questions + ' of the ' + n + ' are seller questions') +
+      (focus === 'buyers' ? ', which ' + (c.seller_questions === 1 ? 'counts' : 'count') + ' for half with your buyer focus.' : '.'));
+  }
+  if (c.same_brokerage && state.comp.brokerage) out.push('AI describes ' + nm + ' as part of ' + state.comp.brokerage + ', your brokerage.');
   return out;
+}
+function compPips(n, total, who) {
+  var h = '';
+  for (var i = 0; i < total; i++) h += '<span class="pip' + (i < n ? ' on ' + who : '') + '"></span>';
+  return '<span class="pips" aria-hidden="true">' + h + '</span>';
+}
+function compBar(label, n, total, who) {
+  var w = total ? Math.round(100 * n / total) : 0;
+  return '<div class="h2h-row"><span class="h2h-who">' + esc(label) + '</span><span class="h2h-track"><span class="h2h-fill ' + who + '" style="width:' + w + '%"></span></span><span class="h2h-val">' + n + ' of ' + total + '</span></div>';
 }
 function compItem(c, i, t) {
   var open = !!(state.compOpen || {})[c.key];
@@ -2128,23 +2153,35 @@ function compItem(c, i, t) {
     (c.same_brokerage ? '<span class="comp-tag">Your brokerage</span>' : '') + '</span><span class="meta" style="display:block">' + c.questions.length + ' of ' + t.questions + ' questions · ' + engineDots(c.engines.map(function (e) { return e.engine; })) + '</span></span>' +
     '<span class="comp-num"><span class="count">' + c.answers + ' answer' + (c.answers === 1 ? '' : 's') + '</span>' + delta + '</span><span class="chev" aria-hidden="true">▶</span></button>';
   if (!open) return '<div class="comp-item">' + head + '</div>';
-  var sc = state.comp, date = sc.scan ? fmtDate(sc.scan.date) : 'the latest scan';
-  var lead = '<p class="comp-lead">AI named <b>' + esc(c.name) + '</b> in <b>' + c.answers + ' of ' + t.answers + '</b> answers on ' + esc(date) + ', on <b>' + c.questions.length + ' of your ' + t.questions + '</b> questions.' +
-    (c.prev_answers != null ? ' Last scan: ' + c.prev_answers + ' answer' + (c.prev_answers === 1 ? '' : 's') + '.' : '') + '</p>';
+  var sc = state.comp, date = sc.scan ? fmtDate(sc.scan.date) : 'the latest scan', nm = esc(c.name), n = c.questions.length;
+  var reps = (sc.scan && sc.scan.repeats) || 2, engs = (t.engines || []).length || 4;
+  var prev = c.prev_answers == null ? '' : c.prev_answers === c.answers ? ', the same as last scan' : ', ' + (c.answers < c.prev_answers ? 'down' : 'up') + ' from ' + c.prev_answers + ' last scan';
+  var lead = '<p class="comp-lead">On ' + esc(date) + ', <b>' + c.answers + ' of the ' + t.answers + ' AI answers</b> named ' + nm + prev + '. ' +
+    (c.answers === 1 ? 'That answer came from' : 'Those answers came from') + ' <b>' + n + ' of your ' + t.questions + ' questions</b>.</p>';
+  var y = c.you_on_their_questions, h2h = '';
+  if (y && y.answers) {
+    var gap = c.answers - y.named;
+    h2h = '<div><h4>You vs ' + nm + ' on ' + (n === 1 ? 'this question' : 'these ' + n + ' questions') + '</h4>' +
+      '<p class="comp-note">' + (n === 1 ? 'This question' : 'These ' + n + ' questions') + ' got ' + y.answers + ' answers in all. Here’s how many named each of you.</p>' +
+      '<div class="h2h">' + compBar(c.name, c.answers, y.answers, 'them') + compBar('You', y.named, y.answers, 'you') + '</div>' +
+      (gap > 0 ? '<p class="comp-note">' + nm + ' was named in ' + compN(gap, 'more answer') + ' than you.</p>' : gap < 0 ? '<p class="comp-note">You were named in ' + compN(-gap, 'more answer') + ' than ' + nm + '.</p>' : '<p class="comp-note">You’re even on these questions.</p>') + '</div>';
+  }
   var why = compWhy(c, t);
-  var said = c.said.length ? '<div><h4>What AI says about them</h4><ul class="comp-said">' + c.said.map(function (x) {
-    return '<li>“' + esc(x.text) + '”<span class="src">' + esc(ENGINE_NAMES[x.engine] || x.engine) + (x.question ? ' · ' + esc(x.question) : '') + '</span></li>'; }).join('') + '</ul></div>' : '';
-  var rows = c.questions.map(function (q) {
-    return '<tr><td><span class="qtext" title="' + esc(q.prompt) + '">' + esc(q.question) + '</span><span class="qsub">' + esc(q.prompt) + '</span></td>' +
-      '<td class="eng">' + esc(q.engines.map(function (e) { return ENGINE_NAMES[e] || e; }).join(', ')) + '</td>' +
-      '<td class="num">' + q.answers + ' of ' + q.total + '</td><td class="num ' + (q.you ? 'you1' : 'you0') + '">' + q.you + ' of ' + q.total + '</td></tr>';
+  var qs = c.questions.map(function (q) {
+    var eng = q.engines.map(function (e) { return ENGINE_NAMES[e] || e; }).join(', ');
+    return '<div class="cq"><div class="cq-title">' + esc(q.question) + '</div><div class="cq-prompt">“' + esc(q.prompt) + '”</div>' +
+      '<div class="cq-row" aria-label="' + nm + ': ' + q.answers + ' of ' + q.total + ' answers"><span class="cq-who">' + nm + '</span>' + compPips(q.answers, q.total, 'them') + '<span class="cq-val">' + q.answers + ' of ' + q.total + '</span></div>' +
+      (eng ? '<div class="cq-eng">Named by ' + esc(eng) + '</div>' : '') +
+      '<div class="cq-row you' + (q.you ? '' : ' none') + '" aria-label="You: ' + q.you + ' of ' + q.total + ' answers"><span class="cq-who">You</span>' + compPips(q.you, q.total, 'you') + '<span class="cq-val">' + q.you + ' of ' + q.total + '</span></div></div>';
   }).join('');
-  var srcs = c.sources.length ? '<div><h4>What AI read when it named them</h4><div class="comp-srcs">' + c.sources.map(function (s) {
-    return '<span class="comp-src' + (s.theirs ? ' theirs' : s.yours ? ' yours' : '') + '"><b>' + esc(s.site) + '</b>' + (s.theirs ? ' · their site' : s.yours ? ' · your site' : '') + ' · ' + s.answers + '</span>'; }).join('') +
+  var said = c.said.length ? '<div><h4>What AI says about ' + nm + '</h4><ul class="comp-said">' + c.said.map(function (x) {
+    return '<li>“' + esc(x.text) + '”<span class="src">' + esc(ENGINE_NAMES[x.engine] || x.engine) + (x.question ? ' · ' + esc(x.question) : '') + '</span></li>'; }).join('') + '</ul></div>' : '';
+  var srcs = c.sources.length ? '<div><h4>Sources AI used when it named ' + nm + '</h4><div class="comp-srcs">' + c.sources.map(function (s) {
+    return '<span class="comp-src' + (s.theirs ? ' theirs' : s.yours ? ' yours' : '') + '"><b>' + esc(s.site) + '</b>' + (s.theirs ? ' · their own site' : s.yours ? ' · your site' : '') + ' · ' + compN(s.answers, 'answer') + '</span>'; }).join('') +
     '</div></div>' : '';
-  return '<div class="comp-item open">' + head + '<div class="comp-detail">' + lead +
-    (why.length ? '<div><h4>Why AI names them</h4><ul class="comp-why">' + why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
-    '<div><h4>The ' + (c.questions.length === 1 ? 'question' : c.questions.length + ' questions') + ' where AI names them</h4><div class="brief-table-wrap"><table class="comp-q"><thead><tr><th>Question</th><th>Named by</th><th>Them</th><th>You</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+  return '<div class="comp-item open">' + head + '<div class="comp-detail">' + lead + h2h +
+    (why.length ? '<div><h4>Why AI picks ' + nm + '</h4><ul class="comp-why">' + why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
+    '<div><h4>Question by question</h4><p class="comp-note">Each question gets ' + (engs * reps) + ' answers per scan (' + engs + ' AIs, each asked ' + (reps === 2 ? 'twice' : reps + ' times') + '). Each dot is one answer.</p><div class="cq-list">' + qs + '</div></div>' +
     said + srcs + '</div></div>';
 }
 function renderCompDetail() {
@@ -2152,8 +2189,8 @@ function renderCompDetail() {
   $('comp-sub').textContent = d.scan ? 'latest full scan · ' + fmtDate(d.scan.date) : 'latest full scan';
   if (!d.scan || !list.length) { $('comp-list').innerHTML = '<div class="empty">Competitors appear after a scan.</div>'; return; }
   var reps = d.scan.repeats > 1 ? (d.scan.repeats === 2 ? ' twice' : ' ' + d.scan.repeats + ' times') : '';
-  var how = '<p class="comp-how">Each AI answered your ' + t.questions + ' questions' + reps + ': <b>' + t.answers + ' answers</b> in the ' + esc(fmtDate(d.scan.date)) + ' scan. ' +
-    '<b>Answers</b> is how many of those named this competitor. <b>Questions</b> is how many of your ' + t.questions + ' questions they came up on. Tap a name to see which questions, what AI says about them and what it read.</p>';
+  var how = '<p class="comp-how">Every scan, ' + ((t.engines || []).length || 4) + ' AIs answer your ' + t.questions + ' questions' + reps + ': <b>' + t.answers + ' answers</b> on ' + esc(fmtDate(d.scan.date)) + '.<br>' +
+    '<b>Answers</b> = how many of those ' + t.answers + ' named the competitor. <b>Questions</b> = how many of your ' + t.questions + ' questions that happened on. Tap a name for the details.</p>';
   var shown = state.compAll ? list : list.slice(0, COMP_PAGE);
   var more = list.length > COMP_PAGE ? '<p style="margin:10px 0 0"><button class="btn-link" type="button" id="comp-more">' + (state.compAll ? 'Show the top ' + COMP_PAGE : 'Show all ' + list.length) + '</button></p>' : '';
   var places = (d.places || []).length ? '<p class="comp-places">Communities AI mentioned (not competitors, so not ranked): ' +
