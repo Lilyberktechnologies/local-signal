@@ -228,6 +228,41 @@ textarea { resize: vertical; min-height: 76px; }
 .dots { display: inline-flex; gap: 4px; align-items: center; }
 .dots .dot.off { background: var(--border); }
 .own-tag { font-size: 11px; font-weight: 600; color: var(--green); background: var(--green-dim); padding: 1px 6px; border-radius: 99px; margin-left: 6px; }
+.stack { display: grid; gap: 16px; }
+.comp-how { font-size: 13px; line-height: 1.5; color: var(--fg-muted); background: var(--bg-input); border-radius: var(--radius); padding: 10px 12px; margin: 0 0 8px; }
+.comp-how b { color: var(--fg); }
+.comp-item { border-bottom: 1px solid var(--border); }
+.comp-item:last-of-type { border-bottom: none; }
+.comp-head { width: 100%; display: flex; align-items: center; gap: 12px; padding: 12px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.comp-head:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.comp-head .chev { color: var(--fg-dim); font-size: 12px; transition: transform .15s; flex-shrink: 0; }
+.comp-item.open .comp-head .chev { transform: rotate(90deg); }
+.comp-num { text-align: right; flex-shrink: 0; }
+.comp-num .count { display: block; }
+.comp-num .delta { display: block; font-size: 11px; color: var(--fg-dim); font-family: var(--mono); }
+.comp-num .delta.up { color: var(--red); } .comp-num .delta.down { color: var(--green); }
+.comp-tag { font-size: 11px; font-weight: 600; color: var(--purple); background: var(--purple-dim); padding: 1px 6px; border-radius: 99px; margin-left: 6px; white-space: nowrap; }
+.comp-detail { padding: 0 0 14px 34px; display: grid; gap: 14px; font-size: 13px; line-height: 1.5; }
+.comp-detail h4 { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-dim); }
+.comp-lead { margin: 0; color: var(--fg); }
+.comp-why { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+.comp-said { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.comp-said li { border-left: 3px solid var(--border); padding-left: 10px; color: var(--fg); }
+.comp-said .src { display: block; font-size: 11px; color: var(--fg-dim); }
+.comp-q { width: 100%; border-collapse: collapse; }
+.comp-q th, .comp-q td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.comp-q th { font-size: 11px; color: var(--fg-dim); font-weight: 600; white-space: nowrap; }
+.comp-q td.num { font-family: var(--mono); font-size: 12px; white-space: nowrap; }
+.comp-q .qtext { color: var(--fg); }
+.comp-q .qsub { display: block; font-size: 11px; color: var(--fg-dim); }
+.comp-q td.you0 { color: var(--red); } .comp-q td.you1 { color: var(--green); }
+.comp-srcs { display: flex; flex-wrap: wrap; gap: 6px; }
+.comp-src { font-size: 12px; padding: 3px 8px; border-radius: 99px; background: var(--bg-input); color: var(--fg-muted); }
+.comp-src b { color: var(--fg); font-weight: 600; }
+.comp-src.theirs { background: var(--orange-dim); color: var(--orange); } .comp-src.theirs b { color: var(--orange); }
+.comp-src.yours { background: var(--green-dim); color: var(--green); } .comp-src.yours b { color: var(--green); }
+.comp-places { font-size: 12px; color: var(--fg-dim); margin: 10px 0 0; line-height: 1.5; }
+@media (max-width: 560px) { .comp-detail { padding-left: 0; } .comp-q th:nth-child(2), .comp-q td.eng { display: none; } }
 .empty { text-align: center; padding: 28px 16px; color: var(--fg-muted); font-size: 14px; }
 .empty h3 { font-size: 16px; color: var(--fg); margin: 0 0 8px; }
 
@@ -605,9 +640,9 @@ textarea { resize: vertical; min-height: 76px; }
 
   <!-- ===== Competitors ===== -->
   <div class="panel" id="panel-competitors">
-    <div class="grid-2">
+    <div class="stack">
       <div class="card">
-        <div class="card-head"><p class="card-title">Competitors named by AI</p><p class="card-sub">latest full scan</p></div>
+        <div class="card-head"><p class="card-title">Competitors named by AI</p><p class="card-sub" id="comp-sub">latest full scan</p></div>
         <div id="comp-list"><div class="empty">Competitors appear after a scan.</div></div>
       </div>
       <div class="card">
@@ -878,6 +913,7 @@ function showTab(name) {
   document.querySelectorAll('.panel').forEach(function (x) { x.classList.toggle('active', x.id === 'panel-' + name); });
   sset(TAB_KEY, name);
   if (name === 'overview' && state.ov) renderTrend(state.ov.trend || []);
+  if (name === 'competitors') loadCompetitors();
 }
 var resizeT = null;
 window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { if (state.ov) renderTrend(state.ov.trend || []); }, 200); });
@@ -1070,11 +1106,12 @@ function contentChip(p) {
 }
 function compRow(c, i) {
   return '<div class="list-row"><span class="rank">' + (i + 1) + '</span><div class="grow"><div class="name">' + esc(c.name) + '</div><div class="meta">' +
-    c.prompts + ' prompt' + (Number(c.prompts) === 1 ? '' : 's') + ' · ' + engineDots(c.engines) + '</div></div><span class="count">' + c.mentions + '×</span></div>';
+    c.prompts + ' question' + (Number(c.prompts) === 1 ? '' : 's') + ' · ' + engineDots(c.engines) + '</div></div>' +
+    '<span class="count" title="AI answers in your latest full scan that named them">' + c.mentions + ' answer' + (Number(c.mentions) === 1 ? '' : 's') + '</span></div>';
 }
 function domRow(d, i) {
   return '<div class="list-row"><span class="rank">' + (i + 1) + '</span><div class="grow"><div class="name">' + esc(d.domain) + (d.own ? '<span class="own-tag">You</span>' : '') + '</div><div class="meta">' +
-    d.prompts + ' prompt' + (Number(d.prompts) === 1 ? '' : 's') + ' · ' + engineDots(d.engines) + '</div></div><span class="count">' + d.citations + '×</span></div>';
+    d.prompts + ' question' + (Number(d.prompts) === 1 ? '' : 's') + ' · ' + engineDots(d.engines) + '</div></div><span class="count" title="Times AI cited this site in your latest full scan">' + d.citations + '×</span></div>';
 }
 
 /* ---------- scan brief: what changed since the last scan, why, and what to do ---------- */
@@ -2048,9 +2085,84 @@ function bindDraftPanel(el, a, d) {
 
 /* ---------- competitors ---------- */
 function renderCompetitors() {
-  var ov = state.ov || {}, comps = ov.competitors || [], doms = ov.domains || [];
-  $('comp-list').innerHTML = comps.length ? comps.map(compRow).join('') : '<div class="empty">Competitors appear after a scan.</div>';
+  var ov = state.ov || {}, doms = ov.domains || [];
   $('domain-list').innerHTML = doms.length ? doms.map(domRow).join('') : '<div class="empty">Sources appear after a scan.</div>';
+  var latest = ov.latest && ov.latest.scan_id;
+  if (state.comp && state.comp.scan && state.comp.scan.id === latest) renderCompDetail();
+  else if (!latest) $('comp-list').innerHTML = '<div class="empty">Competitors appear after a scan.</div>';
+  else if ($('panel-competitors').classList.contains('active')) loadCompetitors();
+}
+async function loadCompetitors() {
+  if (!state.bizId) return;
+  var latest = state.ov && state.ov.latest && state.ov.latest.scan_id;
+  if (state.comp && state.comp.scan && state.comp.scan.id === latest) { renderCompDetail(); return; }
+  if (state.compLoading) return;
+  state.compLoading = true;
+  if (!state.comp) $('comp-list').innerHTML = '<div class="empty">Loading competitors…</div>';
+  try { state.comp = await callApi(CAPI, 'detail', { business_id: state.bizId }, null, 30000); renderCompDetail(); }
+  catch (e) { if (!(e instanceof AuthError)) $('comp-list').innerHTML = '<div class="empty">Couldn’t load competitors. ' + esc(e.message || '') + '</div>'; }
+  finally { state.compLoading = false; }
+}
+var COMP_PAGE = 12;
+function compWhy(c, t) {
+  var out = [], n = c.questions.length;
+  if (c.hiring_questions) out.push(c.hiring_questions === n ? 'All ' + (n === 1 ? 'of them are' : n + ' are') + ' “who should I hire” questions.' : c.hiring_questions + ' of the ' + n + ' are “who should I hire” questions.');
+  var mine = c.sources.filter(function (s) { return s.theirs; })[0];
+  if (mine) out.push('AI read their own site (' + mine.site + ') in ' + mine.answers + ' of these ' + c.answers + ' answers.');
+  var others = c.sources.filter(function (s) { return !s.theirs && !s.yours; }).slice(0, 3);
+  if (others.length) out.push('Other sites AI read in those answers: ' + others.map(function (s) { return s.site + ' (' + s.answers + ')'; }).join(', ') + '.');
+  var top = c.engines.slice().sort(function (a, b) { return b.answers - a.answers; })[0];
+  if (top && c.engines.length > 1 && top.answers * 2 > c.answers) out.push('Most of it comes from ' + (ENGINE_NAMES[top.engine] || top.engine) + ' (' + top.answers + ' of ' + c.answers + ' answers).');
+  else if (top && c.engines.length === 1) out.push('Only ' + (ENGINE_NAMES[top.engine] || top.engine) + ' named them.');
+  var y = c.you_on_their_questions;
+  if (y.answers) out.push('On these ' + (n === 1 ? 'question' : n + ' questions') + ', AI named you in ' + y.named + ' of ' + y.answers + ' answers.');
+  if (c.seller_questions) out.push(c.seller_questions + ' of the ' + n + (c.seller_questions === 1 ? ' is a seller question' : ' are seller questions') + '.');
+  if (c.same_brokerage && state.comp.brokerage) out.push('AI describes them as part of ' + state.comp.brokerage + ', your brokerage.');
+  return out;
+}
+function compItem(c, i, t) {
+  var open = !!(state.compOpen || {})[c.key];
+  var delta = c.prev_answers == null ? '' : c.answers > c.prev_answers ? '<span class="delta up" title="More answers than last scan">▲ from ' + c.prev_answers + '</span>'
+    : c.answers < c.prev_answers ? '<span class="delta down" title="Fewer answers than last scan">▼ from ' + c.prev_answers + '</span>' : '<span class="delta">same as last scan</span>';
+  var head = '<button class="comp-head" type="button" aria-expanded="' + open + '" data-comp="' + esc(c.key) + '"><span class="rank">' + (i + 1) + '</span><span class="grow"><span class="name">' + esc(c.name) +
+    (c.same_brokerage ? '<span class="comp-tag">Your brokerage</span>' : '') + '</span><span class="meta" style="display:block">' + c.questions.length + ' of ' + t.questions + ' questions · ' + engineDots(c.engines.map(function (e) { return e.engine; })) + '</span></span>' +
+    '<span class="comp-num"><span class="count">' + c.answers + ' answer' + (c.answers === 1 ? '' : 's') + '</span>' + delta + '</span><span class="chev" aria-hidden="true">▶</span></button>';
+  if (!open) return '<div class="comp-item">' + head + '</div>';
+  var sc = state.comp, date = sc.scan ? fmtDate(sc.scan.date) : 'the latest scan';
+  var lead = '<p class="comp-lead">AI named <b>' + esc(c.name) + '</b> in <b>' + c.answers + ' of ' + t.answers + '</b> answers on ' + esc(date) + ', on <b>' + c.questions.length + ' of your ' + t.questions + '</b> questions.' +
+    (c.prev_answers != null ? ' Last scan: ' + c.prev_answers + ' answer' + (c.prev_answers === 1 ? '' : 's') + '.' : '') + '</p>';
+  var why = compWhy(c, t);
+  var said = c.said.length ? '<div><h4>What AI says about them</h4><ul class="comp-said">' + c.said.map(function (x) {
+    return '<li>“' + esc(x.text) + '”<span class="src">' + esc(ENGINE_NAMES[x.engine] || x.engine) + (x.question ? ' · ' + esc(x.question) : '') + '</span></li>'; }).join('') + '</ul></div>' : '';
+  var rows = c.questions.map(function (q) {
+    return '<tr><td><span class="qtext" title="' + esc(q.prompt) + '">' + esc(q.question) + '</span><span class="qsub">' + esc(q.prompt) + '</span></td>' +
+      '<td class="eng">' + esc(q.engines.map(function (e) { return ENGINE_NAMES[e] || e; }).join(', ')) + '</td>' +
+      '<td class="num">' + q.answers + ' of ' + q.total + '</td><td class="num ' + (q.you ? 'you1' : 'you0') + '">' + q.you + ' of ' + q.total + '</td></tr>';
+  }).join('');
+  var srcs = c.sources.length ? '<div><h4>What AI read when it named them</h4><div class="comp-srcs">' + c.sources.map(function (s) {
+    return '<span class="comp-src' + (s.theirs ? ' theirs' : s.yours ? ' yours' : '') + '"><b>' + esc(s.site) + '</b>' + (s.theirs ? ' · their site' : s.yours ? ' · your site' : '') + ' · ' + s.answers + '</span>'; }).join('') +
+    '</div></div>' : '';
+  return '<div class="comp-item open">' + head + '<div class="comp-detail">' + lead +
+    (why.length ? '<div><h4>Why AI names them</h4><ul class="comp-why">' + why.map(function (w) { return '<li>' + esc(w) + '</li>'; }).join('') + '</ul></div>' : '') +
+    '<div><h4>The ' + (c.questions.length === 1 ? 'question' : c.questions.length + ' questions') + ' where AI names them</h4><div class="brief-table-wrap"><table class="comp-q"><thead><tr><th>Question</th><th>Named by</th><th>Them</th><th>You</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>' +
+    said + srcs + '</div></div>';
+}
+function renderCompDetail() {
+  var d = state.comp || {}, t = d.totals || { answers: 0, questions: 0 }, list = d.competitors || [];
+  $('comp-sub').textContent = d.scan ? 'latest full scan · ' + fmtDate(d.scan.date) : 'latest full scan';
+  if (!d.scan || !list.length) { $('comp-list').innerHTML = '<div class="empty">Competitors appear after a scan.</div>'; return; }
+  var reps = d.scan.repeats > 1 ? (d.scan.repeats === 2 ? ' twice' : ' ' + d.scan.repeats + ' times') : '';
+  var how = '<p class="comp-how">Each AI answered your ' + t.questions + ' questions' + reps + ': <b>' + t.answers + ' answers</b> in the ' + esc(fmtDate(d.scan.date)) + ' scan. ' +
+    '<b>Answers</b> is how many of those named this competitor. <b>Questions</b> is how many of your ' + t.questions + ' questions they came up on. Tap a name to see which questions, what AI says about them and what it read.</p>';
+  var shown = state.compAll ? list : list.slice(0, COMP_PAGE);
+  var more = list.length > COMP_PAGE ? '<p style="margin:10px 0 0"><button class="btn-link" type="button" id="comp-more">' + (state.compAll ? 'Show the top ' + COMP_PAGE : 'Show all ' + list.length) + '</button></p>' : '';
+  var places = (d.places || []).length ? '<p class="comp-places">Communities AI mentioned (not competitors, so not ranked): ' +
+    d.places.map(function (p) { return esc(p.name) + ' (' + p.answers + ')'; }).join(', ') + '.</p>' : '';
+  $('comp-list').innerHTML = how + shown.map(function (c, i) { return compItem(c, i, t); }).join('') + more + places;
+  $('comp-list').querySelectorAll('[data-comp]').forEach(function (b) {
+    b.addEventListener('click', function () { state.compOpen = state.compOpen || {}; state.compOpen[b.dataset.comp] = !state.compOpen[b.dataset.comp]; renderCompDetail(); });
+  });
+  if ($('comp-more')) $('comp-more').addEventListener('click', function () { state.compAll = !state.compAll; renderCompDetail(); });
 }
 
 /* ---------- business profile ---------- */
@@ -2291,6 +2403,7 @@ async function pollOnce(scanId) {
 /* ---------- knowledge base (Business tab) ---------- */
 var KAPI = 'https://tdosgzlsztliltnepmol.supabase.co/functions/v1/knowledge-api';
 var BAPI = 'https://tdosgzlsztliltnepmol.supabase.co/functions/v1/scan-brief';
+var CAPI = 'https://tdosgzlsztliltnepmol.supabase.co/functions/v1/competitors-api';
 function bapi(action, params, body, timeoutMs) { return callApi(BAPI, action, params, body, timeoutMs); }
 function kapi(action, params, body, timeoutMs) { return callApi(KAPI, action, params, body, timeoutMs); }
 var KB_KEY = 'ls_kbsec';
