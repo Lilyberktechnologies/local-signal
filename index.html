@@ -176,6 +176,46 @@ textarea { resize: vertical; min-height: 76px; }
 .trend .line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
 .trend .area { fill: var(--accent-dim); }
 .trend .pt { fill: var(--bg-raised); stroke: var(--accent); stroke-width: 2; }
+.brief { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+.brief-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.brief-label { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-dim); }
+.brief-move { font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--bg-input); color: var(--fg-muted); }
+.brief-move.up { background: var(--green-dim); color: var(--green); }
+.brief-move.down { background: var(--red-dim); color: var(--red); }
+.brief-move.swing { background: var(--bg-input); color: var(--fg-muted); }
+.brief-summary { margin: 0; font-size: 14px; line-height: 1.5; color: var(--fg); }
+.brief:not(.open) .brief-summary { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.brief-toggle { margin-top: 6px; background: none; border: 0; padding: 4px 0; color: var(--accent); font-weight: 600; font-size: 13px; cursor: pointer; }
+.brief-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.brief-body { margin-top: 10px; display: grid; gap: 14px; }
+.brief-body h4 { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-dim); }
+.brief-why { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13px; line-height: 1.5; }
+.brief-why b { color: var(--fg); }
+.brief-table-wrap { overflow-x: auto; }
+.brief-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.brief-table th, .brief-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.brief-table th { font-size: 11px; color: var(--fg-dim); font-weight: 600; }
+.brief-table td.num { font-family: var(--mono); font-size: 12px; }
+.brief-table .up { color: var(--green); } .brief-table .down { color: var(--red); }
+.brief-table .note { color: var(--fg-dim); font-size: 11px; white-space: normal; }
+.brief-qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+.brief-qs li { display: flex; gap: 8px; align-items: baseline; }
+.brief-qs .arrow { font-family: var(--mono); font-weight: 700; flex-shrink: 0; width: 12px; }
+.brief-qs .arrow.up { color: var(--green); } .brief-qs .arrow.down { color: var(--red); }
+.brief-qs .meta { color: var(--fg-dim); font-size: 12px; }
+.brief-expect { margin: 0; font-size: 13px; line-height: 1.5; color: var(--fg-muted); }
+.brief-recs { display: grid; gap: 8px; }
+.brief-rec { padding: 10px 12px; border-radius: var(--radius); background: var(--bg-input); border-left: 3px solid var(--accent); font-size: 13px; line-height: 1.5; }
+.brief-rec.fix { border-left-color: var(--red); } .brief-rec.check { border-left-color: var(--orange); } .brief-rec.momentum { border-left-color: var(--green); } .brief-rec.watch { border-left-color: var(--fg-dim); }
+.brief-rec .rec-kind { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--fg-dim); }
+.brief-rec .rec-title { font-weight: 600; color: var(--fg); margin: 2px 0; }
+.brief-rec p { margin: 2px 0 0; color: var(--fg-muted); }
+.brief-rec .rec-how { color: var(--fg); }
+.brief-rec .rec-overlap { font-size: 12px; color: var(--fg-dim); margin-top: 4px; }
+.brief-none { margin: 0; padding: 10px 12px; border-radius: var(--radius); background: var(--green-dim); color: var(--green); font-size: 13px; }
+.brief-foot { font-size: 11px; color: var(--fg-dim); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.brief-foot button { background: none; border: 0; padding: 0; color: var(--accent); font-size: 11px; cursor: pointer; }
+.brief-wait { font-size: 13px; color: var(--fg-muted); margin: 0; }
 
 /* ---------- Lists ---------- */
 .list-row { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px; min-width: 0; }
@@ -480,6 +520,7 @@ textarea { resize: vertical; min-height: 76px; }
         <div class="card trend">
           <div class="card-head"><p class="card-title">Visibility over time</p><p class="card-sub" id="trend-sub"></p></div>
           <div id="ov-trend"><div class="empty">Trend appears after two scans.</div></div>
+          <div id="ov-brief" class="brief" hidden></div>
         </div>
       </div>
       <div style="height:16px"></div>
@@ -868,7 +909,7 @@ async function loadAll() {
   state.biz = res[0].data; state.markets = res[0].markets || [];
   state.ov = res[1];
   state.actions = res[3].data || [];
-  renderBusiness(); renderMarkets(); renderOverview(); renderPrompts(); renderCompetitors(); renderSchedule(); renderKeys(res[2].data || []); renderSite(); renderActions(); syncActionPoll();
+  renderBusiness(); renderMarkets(); renderOverview(); loadBrief(); renderPrompts(); renderCompetitors(); renderSchedule(); renderKeys(res[2].data || []); renderSite(); renderActions(); syncActionPoll();
   loadKb();
   if (state.ov.running && !pollTimer) startPolling(state.ov.running.id, true);
 }
@@ -1034,6 +1075,103 @@ function compRow(c, i) {
 function domRow(d, i) {
   return '<div class="list-row"><span class="rank">' + (i + 1) + '</span><div class="grow"><div class="name">' + esc(d.domain) + (d.own ? '<span class="own-tag">You</span>' : '') + '</div><div class="meta">' +
     d.prompts + ' prompt' + (Number(d.prompts) === 1 ? '' : 's') + ' · ' + engineDots(d.engines) + '</div></div><span class="count">' + d.citations + '×</span></div>';
+}
+
+/* ---------- scan brief: what changed since the last scan, why, and what to do ---------- */
+var BRIEF_KINDS = { fix: 'Fix', check: 'Check', momentum: 'Keep it going', watch: 'Watch' };
+var briefTimer = null;
+async function loadBrief(force) {
+  if (!state.bizId) return;
+  var el = $('ov-brief');
+  clearTimeout(briefTimer);
+  try {
+    var r = await bapi('get', { business_id: state.bizId });
+    state.brief = r;
+    if (!r.latest_scan_id) { el.hidden = true; return; }
+    var b = r.brief;
+    if (force || !b) {
+      await bapi('generate', null, { business_id: state.bizId, scan_id: r.latest_scan_id, force: !!force });
+      state.brief = { latest_scan_id: r.latest_scan_id, brief: { status: 'writing' } };
+      state.briefPolls = 0;
+    }
+    renderBrief();
+    if (state.brief.brief && state.brief.brief.status === 'writing' && (state.briefPolls = (state.briefPolls || 0) + 1) < 40)
+      briefTimer = setTimeout(function () { loadBrief(); }, 4000);
+  } catch (e) {
+    if (e instanceof AuthError) return;
+    el.hidden = false;
+    el.innerHTML = '<p class="brief-wait">Couldn’t load this scan’s brief. ' + esc(e.message || '') + '</p>';
+  }
+}
+function briefMove(f) {
+  var h = f.headline || {};
+  if (h.direction === 'first') return '';
+  var pts = h.change_points == null ? '' : (h.change_points > 0 ? '+' : h.change_points < 0 ? '−' : '±') + Math.abs(h.change_points) + ' pts';
+  var cls = h.strength === 'normal swing' || h.direction === 'flat' ? 'swing' : h.direction === 'up' ? 'up' : 'down';
+  var word = h.strength === 'normal swing' ? ' · normal swing' : h.strength === 'possible' ? ' · small change' : h.direction === 'flat' ? '' : ' · real change';
+  return '<span class="brief-move ' + cls + '">' + esc(pts + word) + '</span>';
+}
+function briefEngineTable(f) {
+  var rows = (f.engines || []).filter(function (e) { return e.curr; });
+  if (!rows.length || f.first_scan) return '';
+  var p = f.period || {};
+  return '<div><h4>By engine</h4><div class="brief-table-wrap"><table class="brief-table"><thead><tr><th>Engine</th><th>' + esc(p.from || 'Last scan') + '</th><th>' + esc(p.to || 'This scan') + '</th><th>Change</th></tr></thead><tbody>' +
+    rows.map(function (e) {
+      var ch = e.change == null ? '' : e.change > 0 ? '<span class="up">+' + e.change + '</span>' : e.change < 0 ? '<span class="down">−' + Math.abs(e.change) + '</span>' : '0';
+      var notes = [];
+      if (e.prev && e.prev.failed) notes.push(e.prev.failed + ' failed last scan');
+      if (e.curr.failed) notes.push(e.curr.failed + ' failed this scan');
+      if (e.model_changed) notes.push('model changed');
+      if (e.best_ever_now) notes.push('best so far');
+      return '<tr><td>' + esc(e.engine) + (notes.length ? '<div class="note">' + esc(notes.join(' · ')) + '</div>' : '') + '</td>' +
+        '<td class="num">' + (e.prev ? esc(e.prev.named + ' of ' + e.prev.answers) : '–') + '</td><td class="num">' + esc(e.curr.named + ' of ' + e.curr.answers) + '</td><td class="num">' + ch + '</td></tr>';
+    }).join('') + '</tbody></table></div></div>';
+}
+function briefQuestions(f) {
+  var q = f.questions || {}, up = (q.gained || []).slice(0, 3), down = (q.lost || []).slice(0, 3);
+  if (!up.length && !down.length) return '';
+  var li = function (x, dir) {
+    var extra = x.first_time ? 'first time' : x.back_after_gap ? 'again, first since ' + x.back_after_gap.last_named : x.dropped_out ? 'dropped out' : '';
+    return '<li><span class="arrow ' + dir + '">' + (dir === 'up' ? '↑' : '↓') + '</span><span>' + esc(x.question) +
+      ' <span class="meta">' + (x.rank ? '#' + x.rank + ' · ' : '') + esc(x.prev + ' → ' + x.curr) + (extra ? ' · ' + esc(extra) : '') + '</span></span></li>';
+  };
+  return '<div><h4>Questions that moved</h4><ul class="brief-qs">' + up.map(function (x) { return li(x, 'up'); }).join('') + down.map(function (x) { return li(x, 'down'); }).join('') + '</ul></div>';
+}
+function renderBrief() {
+  var el = $('ov-brief'), r = state.brief;
+  if (!r || !r.latest_scan_id) { el.hidden = true; return; }
+  el.hidden = false;
+  var b = r.brief || { status: 'writing' };
+  if (b.status === 'writing') { el.className = 'brief'; el.innerHTML = '<p class="brief-wait">Writing the brief for your latest scan…</p>'; return; }
+  if (b.status === 'failed' || !b.content) {
+    el.className = 'brief';
+    el.innerHTML = '<p class="brief-wait">Couldn’t write this scan’s brief. <button class="btn-link" type="button" id="brief-retry">Try again</button></p>';
+    $('brief-retry').addEventListener('click', function () { loadBrief(true); });
+    return;
+  }
+  var c = b.content, f = b.facts || {}, p = f.period || {}, open = !!state.briefOpen;
+  var label = f.first_scan ? 'First scan · ' + (p.to || '') : 'Since last scan · ' + (p.from || '') + ' → ' + (p.to || '');
+  var nRecs = (c.recommendations || []).length;
+  var recs = nRecs ? '<div class="brief-recs">' + c.recommendations.map(function (x) {
+      return '<div class="brief-rec ' + esc(x.kind) + '"><div class="rec-kind">' + esc(BRIEF_KINDS[x.kind] || 'Check') + '</div><div class="rec-title">' + esc(x.title) + '</div>' +
+        '<p>' + esc(x.why) + '</p>' + (x.how ? '<p class="rec-how">' + esc(x.how) + '</p>' : '') +
+        (x.overlaps ? '<div class="rec-overlap">Also on your list: ' + esc(x.overlaps) + '</div>' : '') + '</div>';
+    }).join('') + '</div>'
+    : '<p class="brief-none">' + esc(c.no_recommendations_note || 'Everything looks good. No new recommendations right now.') + '</p>';
+  var body = '<div class="brief-body" id="brief-body"' + (open ? '' : ' hidden') + '>' +
+    ((c.why || []).length ? '<div><h4>Why</h4><ul class="brief-why">' + c.why.map(function (w) { return '<li><b>' + esc(w.lead) + '.</b> ' + esc(w.text) + '</li>'; }).join('') + '</ul></div>' : '') +
+    briefEngineTable(f) + briefQuestions(f) +
+    (c.expect ? '<div><h4>What to watch</h4><p class="brief-expect">' + esc(c.expect) + '</p></div>' : '') +
+    '<div><h4>' + (f.headline && f.headline.direction === 'up' ? 'Keep it going' : 'Quick fixes and recommendations') + '</h4>' + recs + '</div>' +
+    '<div class="brief-foot"><span>' + (b.writer === 'ai' ? 'Written by AI from your scan data' : 'Written from your scan data') + (b.updated_at ? ' · ' + esc(fmtDate(b.updated_at, true)) : '') + '</span>·<button type="button" id="brief-rewrite">Rewrite</button></div>' +
+    '</div>';
+  el.className = 'brief' + (open ? ' open' : '');
+  el.innerHTML = '<div class="brief-top"><span class="brief-label">' + esc(label) + '</span>' + briefMove(f) + '</div>' +
+    '<p class="brief-summary">' + esc(c.summary) + '</p>' +
+    '<button class="brief-toggle" type="button" id="brief-toggle" aria-expanded="' + open + '" aria-controls="brief-body">' +
+    (open ? 'Show less' : 'Read the full brief' + (nRecs ? ' · ' + nRecs + ' recommendation' + (nRecs === 1 ? '' : 's') : '')) + '</button>' + body;
+  $('brief-toggle').addEventListener('click', function () { state.briefOpen = !state.briefOpen; renderBrief(); });
+  $('brief-rewrite').addEventListener('click', function () { this.disabled = true; this.textContent = 'Rewriting…'; loadBrief(true); });
 }
 
 function renderTrend(points) {
@@ -1235,7 +1373,7 @@ $('add-prompt-btn').addEventListener('click', function () {
 async function refreshOverview() {
   if (!state.bizId) return;
   state.ov = await api('load_overview', { business_id: state.bizId });
-  renderOverview(); renderPrompts(); renderCompetitors(); renderSchedule(); renderSite();
+  renderOverview(); loadBrief(); renderPrompts(); renderCompetitors(); renderSchedule(); renderSite();
   if (state.actions) renderActions();
 }
 
@@ -2152,6 +2290,8 @@ async function pollOnce(scanId) {
 
 /* ---------- knowledge base (Business tab) ---------- */
 var KAPI = 'https://tdosgzlsztliltnepmol.supabase.co/functions/v1/knowledge-api';
+var BAPI = 'https://tdosgzlsztliltnepmol.supabase.co/functions/v1/scan-brief';
+function bapi(action, params, body, timeoutMs) { return callApi(BAPI, action, params, body, timeoutMs); }
 function kapi(action, params, body, timeoutMs) { return callApi(KAPI, action, params, body, timeoutMs); }
 var KB_KEY = 'ls_kbsec';
 var KB_SECTIONS = [['profile', 'Profile'], ['master', 'Knowledge profile'], ['voice', 'Voice'], ['expertise', 'Expertise'], ['communities', 'Communities'], ['experiences', 'Local experiences'], ['stories', 'Client stories'], ['reviews', 'Reviews'], ['numbers', 'Numbers'], ['rules', 'Rules'], ['review', 'To review']];
