@@ -118,6 +118,9 @@ a { color: var(--accent); }
 .btn-link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font-size: 13px; font-weight: 600; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 16px; }
 .form-group { margin-bottom: 14px; min-width: 0; }
+.num-period { display: flex; gap: 8px; min-width: 0; }
+.num-period input { flex: 1 1 auto; min-width: 0; }
+.num-period select { flex: 0 0 auto; width: auto; max-width: 48%; }
 .form-group.full { grid-column: 1 / -1; }
 .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--fg-muted); margin-bottom: 6px; }
 .form-group .help { font-size: 12px; color: var(--fg-dim); margin: 4px 0 0; }
@@ -682,6 +685,12 @@ textarea { resize: vertical; min-height: 76px; }
         <div class="form-group"><label for="b-parent">Parent company / brokerage</label><input type="text" id="b-parent"></div>
         <div class="form-group"><label for="b-website">Website</label><input type="text" id="b-website" inputmode="url" placeholder="example.com"></div>
         <div class="form-group"><label for="b-location">Location</label><input type="text" id="b-location" placeholder="City or County, ST"></div>
+        <div class="form-group"><label for="b-practice">Solo agent or team</label><select id="b-practice"><option value="">Choose one</option><option value="solo">Solo agent</option><option value="team">Team</option></select></div>
+        <div class="form-group" id="b-team-wrap" hidden><label for="b-team-size">Team members</label><input type="number" id="b-team-size" min="2" max="500" step="1" inputmode="numeric" placeholder="e.g. 4"><p class="help">Including you.</p></div>
+        <div class="form-group"><label for="b-tx" id="b-tx-label">Transactions</label><div class="num-period"><input type="number" id="b-tx" min="0" step="1" inputmode="numeric" placeholder="e.g. 23"><select id="b-tx-period" aria-label="Transactions period"><option value="12m">12 months</option><option value="36m">3 years</option><option value="all">All time</option></select></div></div>
+        <div class="form-group"><label for="b-volume" id="b-volume-label">Sales volume</label><div class="num-period"><input type="text" id="b-volume" inputmode="decimal" placeholder="$24,000,000 or 24M"><select id="b-volume-period" aria-label="Sales volume period"><option value="12m">12 months</option><option value="36m">3 years</option><option value="all">All time</option></select></div></div>
+        <div class="form-group"><label for="b-5star" id="b-5star-label">5-star reviews</label><input type="number" id="b-5star" min="0" step="1" inputmode="numeric" placeholder="e.g. 183"><p class="help">Across Google, Zillow and other sites.</p></div>
+        <div class="form-group full" style="margin-top:-6px"><p class="help" id="b-numbers-help">Drafts quote these numbers as written, labelled as the team's or your own and with the period. <span id="b-numbers-asof"></span></p></div>
         <div class="form-group full"><label for="b-aliases">Also known as</label><textarea id="b-aliases" rows="3" placeholder="One per line"></textarea><p class="help">Other names AI might use for you. Each one counts as a mention.</p></div>
         <p class="section-label">What you do</p>
         <div class="form-group"><label for="b-services">Services</label><textarea id="b-services" rows="4" placeholder="One per line"></textarea></div>
@@ -2211,16 +2220,58 @@ function renderBusiness() {
   Object.keys(BIZ_FIELDS).forEach(function (id) { $(id).value = b[BIZ_FIELDS[id]] || ''; });
   Object.keys(BIZ_LISTS).forEach(function (id) { $(id).value = (b[BIZ_LISTS[id]] || []).join('\n'); });
   $('b-reviews').value = b.review_count == null ? '' : b.review_count;
+  $('b-practice').value = b.practice_type || '';
+  $('b-team-size').value = b.team_size == null ? '' : b.team_size;
+  $('b-tx').value = b.transactions_count == null ? '' : b.transactions_count;
+  $('b-tx-period').value = b.transactions_period || '12m';
+  $('b-volume').value = b.sales_volume == null || b.sales_volume === '' ? '' : fmtMoney(b.sales_volume);
+  $('b-volume-period').value = b.volume_period || '12m';
+  $('b-5star').value = b.five_star_reviews == null ? '' : b.five_star_reviews;
+  $('b-numbers-asof').textContent = b.numbers_updated_at ? 'Last updated ' + fmtDate(b.numbers_updated_at) + '.' : '';
+  syncPractice();
   $('biz-save').textContent = state.newBiz ? 'Create business' : 'Save profile';
   renderKbNav(); renderKbSection();
   $('biz-saved').textContent = b.updated_at ? 'Last saved ' + fmtDate(b.updated_at, true) : '';
 }
+// "$24,000,000", "24M", "850k" -> dollars; null for blank; NaN for anything else. Same rules as the server.
+function parseMoney(v) {
+  var t = String(v == null ? '' : v).trim().toLowerCase().replace(/[$,\s]/g, '');
+  if (!t) return null;
+  var m = t.match(/^(\d+(?:\.\d+)?)(k|m|mm|b)?$/);
+  if (!m) return NaN;
+  var mult = m[2] === 'k' ? 1e3 : (m[2] === 'm' || m[2] === 'mm') ? 1e6 : m[2] === 'b' ? 1e9 : 1;
+  return Math.round(Number(m[1]) * mult);
+}
+function fmtMoney(n) { var x = Number(n); return isFinite(x) ? '$' + Math.round(x).toLocaleString('en-US') : String(n); }
+// Team shows the team-size box and labels the numbers as team totals.
+function syncPractice() {
+  var p = $('b-practice').value, who = p === 'team' ? 'Team ' : p === 'solo' ? 'Your ' : '';
+  $('b-team-wrap').hidden = p !== 'team';
+  $('b-team-size').disabled = p !== 'team'; // a hidden, invalid team size must not block saving a solo profile
+  $('b-tx-label').textContent = who ? who + 'transactions' : 'Transactions';
+  $('b-volume-label').textContent = who ? who + 'sales volume' : 'Sales volume';
+  $('b-5star-label').textContent = who ? who + '5-star reviews' : '5-star reviews';
+  $('b-numbers-help').firstChild.textContent = 'Drafts quote these numbers as written, labelled as ' + (p === 'team' ? "the team's totals" : p === 'solo' ? 'your own' : "the team's or your own") + ' and with the period. ';
+}
+$('b-practice').addEventListener('change', syncPractice);
+$('b-volume').addEventListener('blur', function () { var m = parseMoney(this.value); if (m !== null && !isNaN(m)) this.value = fmtMoney(m); });
 $('biz-form').addEventListener('submit', async function (e) {
   e.preventDefault();
   var body = {};
   Object.keys(BIZ_FIELDS).forEach(function (id) { body[BIZ_FIELDS[id]] = $(id).value.trim(); });
   Object.keys(BIZ_LISTS).forEach(function (id) { body[BIZ_LISTS[id]] = lines($(id).value); });
   body.review_count = $('b-reviews').value === '' ? null : Number($('b-reviews').value);
+  var practice = $('b-practice').value, num = function (id) { return $(id).value === '' ? null : Number($(id).value); };
+  var vol = parseMoney($('b-volume').value);
+  if (isNaN(vol)) { toast('Sales volume should be a dollar amount, like 24,000,000 or 24M'); $('b-volume').focus(); return; }
+  var teamSize = practice === 'team' ? num('b-team-size') : null;
+  if (teamSize !== null && (teamSize < 2 || teamSize > 500 || teamSize % 1)) { toast('Team members should be a whole number from 2 to 500, including you'); $('b-team-size').focus(); return; }
+  Object.assign(body, {
+    practice_type: practice || null, team_size: teamSize,
+    transactions_count: num('b-tx'), transactions_period: $('b-tx-period').value,
+    sales_volume: vol, volume_period: $('b-volume-period').value,
+    five_star_reviews: num('b-5star'),
+  });
   if (!body.name) { toast('Business name is required'); return; }
   if (!state.newBiz && state.biz) body.id = state.biz.id;
   var btn = $('biz-save'); btn.disabled = true;
