@@ -482,6 +482,40 @@ textarea { resize: vertical; min-height: 76px; }
 .kb-used .chip { margin-left: 6px; }
 .kb-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin: 4px 0 12px; cursor: pointer; }
 .kb-check input { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; accent-color: var(--accent); }
+/* Local experiences: preview cards and the tag box */
+.exp-card .exp-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.exp-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
+.exp-name { font-weight: 700; font-size: 15px; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.exp-name:hover, .exp-name:focus-visible { color: var(--accent); text-decoration: underline; }
+.exp-name .ext { font-size: 12px; color: var(--fg-dim); font-weight: 500; }
+.exp-rating { font-size: 13px; font-weight: 700; color: var(--orange); text-decoration: none; white-space: nowrap; }
+.exp-rating:hover .exp-on { text-decoration: underline; }
+.exp-on { font-weight: 500; color: var(--fg-muted); }
+.exp-sub { font-size: 13px; color: var(--fg-muted); margin-top: 3px; overflow-wrap: anywhere; }
+.exp-meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; margin-top: 6px; min-width: 0; }
+.exp-meta .chip { white-space: normal; }
+.exp-addr { font-size: 13px; color: var(--accent); text-decoration: none; display: inline-flex; gap: 5px; align-items: flex-start; min-width: 0; overflow-wrap: anywhere; }
+.exp-addr svg { flex-shrink: 0; margin-top: 3px; }
+.exp-addr:hover span { text-decoration: underline; }
+.exp-missing { font-size: 12px; color: var(--fg-dim); margin-top: 6px; }
+.exp-toggle { margin-top: 8px; min-height: 32px; }
+.exp-card.open { padding-bottom: 4px; }
+.exp-card.open .box { margin-top: 10px; }
+.exp-link { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 600; color: var(--accent); margin-top: 6px; text-decoration: none; }
+.exp-link:hover { text-decoration: underline; }
+.form-group label .req { font-size: 11px; font-weight: 600; color: var(--orange); margin-left: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+.tag-box { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--bg-raised); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 8px; min-height: 44px; cursor: text; }
+.tag-editor.need .tag-box { border-color: var(--red); }
+.tag-chips { display: contents; }
+.tag-chip { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-weight: 600; padding: 2px 2px 2px 10px; border-radius: 99px; background: var(--accent-dim); color: var(--accent); max-width: 100%; overflow-wrap: anywhere; }
+.tag-chip.main { background: var(--accent); color: var(--on-accent); }
+.tag-main-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.8; margin-right: 6px; }
+.tag-x { border: 0; background: none; color: inherit; cursor: pointer; font-size: 16px; line-height: 1; padding: 4px 8px; border-radius: 99px; }
+.tag-x:hover { background: rgba(127,127,127,0.18); }
+.form-group .tag-box input.tag-input { flex: 1 1 140px; min-width: 120px; width: auto; border: 0; background: transparent; padding: 6px 2px; }
+.tag-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tag-add { font-size: 12px; padding: 4px 10px; border-radius: 99px; border: 1px dashed var(--border); background: transparent; color: var(--fg-muted); cursor: pointer; }
+.tag-add:hover, .tag-add:focus-visible { color: var(--accent); border-color: var(--accent); }
 .kb-added { border-left: 3px solid var(--accent); padding: 4px 0 4px 10px; margin: 8px 0; font-size: 13px; }
 #kb-root .ql-toolbar.ql-snow { border: 1px solid var(--border); border-radius: var(--radius) var(--radius) 0 0; background: var(--bg-input); }
 #kb-root .ql-container.ql-snow { border: 1px solid var(--border); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); background: var(--bg-input); font-family: inherit; font-size: 16px; }
@@ -2890,36 +2924,155 @@ function kbStoriesHtml() {
 
 /* --- local experiences --- */
 var EXP_STATUS = { tried: 'Been there', want_to_try: 'Want to try', researched: 'Researched' };
+var EXP_FEATURES_DEF = ['Waterfront', 'Oceanfront', 'Intracoastal view', 'Bayfront', 'Sunset views', 'Rooftop', 'Upstairs patio', 'Patio', 'Courtyard', 'Upscale', 'Casual', 'Historic', 'Live music', 'Chef-driven', 'Hidden gem', 'Locally owned'];
+var EXP_TAGS_DEF = ['Waterfront', 'Sunset views', 'Patio', 'Rooftop', 'Upscale', 'Casual', 'Live music', 'Live bands', 'Winery', 'Craft cocktails', 'Wine list', 'Happy hour', 'Brunch', 'Date night', 'Anniversary', 'Special occasion', 'Seafood', 'Steakhouse', 'Historic', 'Dog-friendly', "Kids' menu", 'Reservations recommended', 'Locally owned'];
+var PIN_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+function expLists() {
+  var sc = state.kbSchema || {};
+  return { features: sc.experience_features || EXP_FEATURES_DEF, types: sc.place_types || [], tags: sc.experience_tags || EXP_TAGS_DEF };
+}
+function safeHref(u) { u = String(u || '').trim(); return /^https?:\/\/[^\s"'<>]+\.[^\s"'<>]+$/i.test(u) ? u : ''; }
+function mapsHref(x) { var q = [x.name, x.location].filter(Boolean).join(', '); return q ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q) : ''; }
+function placeHref(x) { return safeHref(x.google_url) || mapsHref(x); }
+function extLink(href, inner, cls, label) {
+  return href ? '<a class="' + (cls || '') + '" href="' + esc(href) + '" target="_blank" rel="noopener noreferrer"' + (label ? ' title="' + esc(label) + '"' : '') + '>' + inner + '</a>' : '<span class="' + (cls || '') + '">' + inner + '</span>';
+}
+function fmtRating(r) { var n = Number(r); return r == null || r === '' || !isFinite(n) ? '' : n.toFixed(1); }
+function splitTags(v) { return String(v || '').split(/[,;\n]/).map(function (t) { return t.replace(/\s+/g, ' ').trim().slice(0, 60); }).filter(Boolean); }
+function uniqTags(list) {
+  var seen = {}, out = [];
+  list.forEach(function (t) { var k = t.toLowerCase(); if (!seen[k]) { seen[k] = 1; out.push(t); } });
+  return out.slice(0, 25);
+}
+function tagChip(t, main) {
+  return '<span class="tag-chip' + (main ? ' main' : '') + '" data-tag="' + esc(t) + '">' + (main ? '<span class="tag-main-label">Main</span>' : '') + esc(t) +
+    '<button type="button" class="tag-x" data-tag-x aria-label="Remove ' + esc(t) + '">×</button></span>';
+}
+function tagSuggestHtml(tags) {
+  var have = {}; tags.forEach(function (t) { have[t.toLowerCase()] = 1; });
+  return expLists().tags.filter(function (t) { return !have[t.toLowerCase()]; }).map(function (t) { return '<button type="button" class="tag-add" data-tag-add="' + esc(t) + '">+ ' + esc(t) + '</button>'; }).join('');
+}
+function tagEditor(tags, main) {
+  tags = tags || [];
+  return '<div class="tag-editor" data-tags><div class="tag-box"><span class="tag-chips" data-tag-chips>' +
+    tags.map(function (t) { return tagChip(t, main && t.toLowerCase() === String(main).toLowerCase()); }).join('') + '</span>' +
+    '<input type="text" class="tag-input" data-tag-input placeholder="' + (tags.length ? 'Add another tag' : 'Type a tag, then Enter') + '" aria-label="Add a tag" enterkeyhint="done" autocomplete="off"></div>' +
+    '<input type="hidden" data-rf="tags" value="' + esc(tags.join(', ')) + '">' +
+    '<p class="help">Your main feature is added for you. Add everything else that fits: live bands, winery, upscale, casual, waterfront… Tap a suggestion or type your own.</p>' +
+    '<div class="tag-suggest" data-tag-suggest>' + tagSuggestHtml(tags) + '</div></div>';
+}
+function featureSelect(cur) {
+  var L = expLists().features, other = !!cur && L.indexOf(cur) < 0;
+  return '<select data-rf="main_feature_pick" aria-label="Main feature"><option value="">Pick the main feature</option>' +
+    L.map(function (o) { return '<option value="' + esc(o) + '"' + (o === cur ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') +
+    '<option value="__other"' + (other ? ' selected' : '') + '>Other (type it)</option></select>' +
+    '<input type="text" data-rf="main_feature_other" data-feature-other placeholder="e.g. Marina view" aria-label="Main feature (your own)" value="' + esc(other ? cur : '') + '"' + (other ? '' : ' hidden') + ' style="margin-top:8px">';
+}
 function experienceForm(x, quick) {
-  var sc = state.kbSchema, cat = x.category || 'Restaurant and dining';
-  return '<div class="box" data-recform="experience" data-rid="' + esc(x.id || '') + '"' + (quick ? ' style="margin-top:0"' : '') + '>' + (quick ? '<p class="small" style="margin:0 0 10px"><b>Add a place.</b> Thirty seconds after you go somewhere new: a restaurant, a date-night spot, a park, a VPK or co-op you tried.</p>' : '') +
+  var sc = state.kbSchema, cat = x.category || 'Restaurant and dining', maps = x.location ? mapsHref(x) : '', g = safeHref(x.google_url);
+  return '<div class="box" data-recform="experience" data-rid="' + esc(x.id || '') + '"' + (quick ? ' style="margin-top:0"' : '') + '>' + (quick ? '<p class="small" style="margin:0 0 10px"><b>Add a place.</b> The name, what kind of place it is and a tag or two is enough to start. Fill in the rest when you have a minute.</p>' : '') +
     '<div class="form-grid">' +
-    fg('What kind of place', tSel('category', opts(sc.experience_categories || [], cat))) + fg('Name', tIn('name', x.name, 'e.g. The Lucky Snapper')) +
-    fg('Community', tSel('market_id', marketOpts(x.market_id))) + fg('Or another place', tIn('location', x.market_id ? '' : x.location, 'e.g. San Marco')) +
-    fg('Have you been?', tSel('status', opts(sc.experience_statuses || [], x.status || 'tried'))) + fg('When (optional)', tIn('visited_on', x.visited_on, '', 'date')) +
+    fg('Name', tIn('name', x.name, 'e.g. Cap’s on the Water')) +
+    fg('Experience', tSel('category', opts(sc.experience_categories || [], cat))) +
+    fg('What kind of place', '<input type="text" data-rf="place_type" list="exp-place-types" value="' + esc(x.place_type || '') + '" placeholder="e.g. Seafood, steakhouse, winery" autocomplete="off">') +
+    fg('Community', tSel('market_id', marketOpts(x.market_id))) +
+    fg('Location address', tIn('location', x.location, 'e.g. 4325 Myrtle St, St. Augustine, FL') +
+      '<a class="exp-link" data-maplink href="' + esc(maps) + '" target="_blank" rel="noopener noreferrer"' + (maps ? '' : ' hidden') + '>' + PIN_SVG + ' Open in Google Maps ↗</a>') +
+    fg('Have you been?', tSel('status', opts(sc.experience_statuses || [], x.status || 'tried'))) +
+    fg('Main feature', featureSelect(x.main_feature || '')) +
+    fg('Google rating', '<input type="number" data-rf="rating" min="0" max="5" step="0.1" inputmode="decimal" placeholder="e.g. 4.6" value="' + esc(fmtRating(x.rating)) + '">' +
+      (x.rating_checked_on ? '<p class="help">Entered ' + esc(fmtDay(x.rating_checked_on)) + '.</p>' : '')) +
+    fg('Google Business page link', tIn('google_url', x.google_url, 'https://maps.app.goo.gl/…', 'url') +
+      '<a class="exp-link" data-glink href="' + esc(g) + '" target="_blank" rel="noopener noreferrer"' + (g ? '' : ' hidden') + '>Open the Google page ↗</a>') +
     fg('Your experience', tArea('experience', x.experience, 3, 'What you did, what it was like, who it worked for in your household.', 20000), true) +
     fg('Your opinion and recommendations', tArea('opinion', x.opinion, 3, 'What to order, when to go, what to skip.', 20000), true) +
-    fg('Interests it fits (optional)', tIn('tags', (x.tags || []).join(', '), 'e.g. date night, waterfront, outdoor seating'), true) +
+    '<div class="form-group full"><label>Tags <span class="req">required</span></label>' + tagEditor(x.tags || [], x.main_feature) + '</div>' +
     '</div>' + tChk('can_publish', x.can_publish !== false, 'OK to mention in published content') +
     '<p class="help" style="margin:-4px 0 10px">Drafts only describe places marked Been there as your own experience. Keep your kids’ schools unticked unless you’re comfortable naming them publicly.</p>' +
     '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-recsave="experience">Save</button>' +
     (x.id ? '<button class="btn btn-ghost btn-sm" type="button" data-recdel="experience" style="color:var(--red)">Delete</button><button class="btn btn-ghost btn-sm" type="button" data-reccancel>Cancel</button>' : '') + '</div></div>';
 }
+// The preview: name and rating link to the Google page, then what it is, the address and the toggle.
+function expPreview(x, open) {
+  var r = fmtRating(x.rating), href = placeHref(x), sub = [x.category, x.place_type, x.main_feature].filter(Boolean);
+  var missing = [x.place_type ? '' : 'kind of place', x.main_feature ? '' : 'main feature', r ? '' : 'rating', safeHref(x.google_url) ? '' : 'Google link'].filter(Boolean);
+  var place = marketName(x.market_id);
+  return '<div class="exp-head"><div class="exp-title">' + extLink(href, esc(x.name) + '<span class="ext" aria-hidden="true"> ↗</span>', 'exp-name', 'Open ' + x.name + ' on Google') +
+    (r ? extLink(href, '★ ' + r + ' <span class="exp-on">on Google</span>', 'exp-rating', 'Google rating ' + r) : '') + '</div>' +
+    '<span class="chip ' + (x.status === 'tried' ? 'ok' : 'warn') + '">' + esc(EXP_STATUS[x.status] || x.status) + '</span></div>' +
+    (sub.length ? '<div class="exp-sub">' + sub.map(esc).join(' · ') + '</div>' : '') +
+    (function () {
+      var meta = (x.location ? extLink(mapsHref(x), PIN_SVG + '<span>' + esc(x.location) + '</span>', 'exp-addr', 'Open in Google Maps') : '') +
+        (place ? '<span class="chip">' + esc(place) + '</span>' : '') + (x.can_publish ? '' : '<span class="chip">Private</span>');
+      return meta ? '<div class="exp-meta">' + meta + '</div>' : '';
+    })() +
+    (!open && missing.length ? '<div class="exp-missing">Add: ' + esc(missing.join(' · ')) + '</div>' : '') +
+    (open ? '<button class="btn-link exp-toggle" type="button" data-reccancel aria-expanded="true">Hide full profile ▴</button>'
+      : '<button class="btn-link exp-toggle" type="button" data-recedit="experience" data-rid="' + esc(x.id) + '" aria-expanded="false">Show full profile ▾</button>');
+}
 function kbExperiencesHtml() {
   var xs = state.kb.experiences || [], ed = state.kbEdit.experience, q = (state.kbExpQ || '').toLowerCase();
-  var shown = xs.filter(function (x) { return !q || [x.name, x.category, x.location, marketName(x.market_id), x.experience, x.opinion, (x.tags || []).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0; });
+  var shown = xs.filter(function (x) { return !q || [x.name, x.category, x.place_type, x.main_feature, x.location, marketName(x.market_id), x.experience, x.opinion, (x.tags || []).join(' ')].join(' ').toLowerCase().indexOf(q) >= 0; });
   var tried = xs.filter(function (x) { return x.status === 'tried'; }).length;
   return '<div class="card"><div class="card-head"><p class="card-title">Local experiences</p><p class="card-sub">' + tried + ' been there · ' + (xs.length - tried) + ' to try or researched</p></div>' +
     '<p class="hint" style="margin-bottom:12px">Your first-hand notes on places around Northeast Florida. A draft about date nights in Ponte Vedra Beach, things to do on weekends or VPK options near Nocatee pulls the entries that fit, and says which ones you’ve actually been to.</p>' +
+    '<datalist id="exp-place-types">' + expLists().types.map(function (t) { return '<option value="' + esc(t) + '">'; }).join('') + '</datalist>' +
     (ed && ed !== 'new' ? '' : experienceForm({}, true)) +
     (xs.length > 5 ? '<input type="text" id="kb-exp-q" placeholder="Search places" value="' + esc(state.kbExpQ || '') + '" aria-label="Search places" style="margin:12px 0 4px">' : '') +
     shown.map(function (x) {
-      if (ed === x.id) return '<div class="kb-rec">' + experienceForm(x) + '</div>';
-      return '<div class="kb-rec"><div class="kb-rec-head"><div class="kb-rec-title">' + esc(x.name) + '</div><button class="btn-link" type="button" data-recedit="experience" data-rid="' + esc(x.id) + '">Edit</button></div>' +
-        '<div class="chips"><span class="chip ' + (x.status === 'tried' ? 'ok' : 'warn') + '">' + esc(EXP_STATUS[x.status] || x.status) + '</span>' + (x.can_publish ? '' : '<span class="chip">Private</span>') +
-        [x.category, marketName(x.market_id) || x.location, x.visited_on ? fmtDay(x.visited_on) : ''].filter(Boolean).map(function (c) { return '<span class="chip">' + esc(c) + '</span>'; }).join('') + '</div>' +
-        (x.opinion || x.experience ? '<p class="kb-rec-text">' + esc(x.opinion || x.experience) + '</p>' : '') + '</div>';
+      var open = ed === x.id;
+      return '<div class="kb-rec exp-card' + (open ? ' open' : '') + '" data-exp="' + esc(x.id) + '">' + expPreview(x, open) + (open ? experienceForm(x) : '') + '</div>';
     }).join('') + (xs.length ? '' : '<p class="small muted" style="margin:12px 0 0">Nothing yet. Your first entry takes about thirty seconds.</p>') + '</div>';
+}
+
+function expFeature(box) {
+  var pick = box.querySelector('[data-rf="main_feature_pick"]'), other = box.querySelector('[data-rf="main_feature_other"]');
+  if (!pick) return '';
+  return pick.value === '__other' ? other.value.replace(/\s+/g, ' ').trim().slice(0, 100) : pick.value;
+}
+function expTags(box) { return splitTags(box.querySelector('[data-rf="tags"]').value); }
+function expSetTags(box, tags) {
+  var ed = box.querySelector('[data-tags]'), main = expFeature(box).toLowerCase();
+  tags = uniqTags(tags);
+  box.querySelector('[data-rf="tags"]').value = tags.join(', ');
+  ed.querySelector('[data-tag-chips]').innerHTML = tags.map(function (t) { return tagChip(t, main && t.toLowerCase() === main); }).join('');
+  ed.querySelector('[data-tag-suggest]').innerHTML = tagSuggestHtml(tags);
+  ed.querySelector('[data-tag-input]').placeholder = tags.length ? 'Add another tag' : 'Type a tag, then Enter';
+  if (tags.length) ed.classList.remove('need');
+}
+function expCommitTag(box) {
+  var inp = box.querySelector('[data-tag-input]');
+  if (inp && inp.value.trim()) { expSetTags(box, expTags(box).concat(splitTags(inp.value))); inp.value = ''; }
+}
+function bindExperienceForm(box) {
+  var ed = box.querySelector('[data-tags]'), inp = ed.querySelector('[data-tag-input]');
+  ed.addEventListener('click', function (e) {
+    var x = e.target.closest('[data-tag-x]'), add = e.target.closest('[data-tag-add]');
+    if (x) { var t = x.closest('[data-tag]').dataset.tag; expSetTags(box, expTags(box).filter(function (y) { return y !== t; })); inp.focus(); return; }
+    if (add) { expSetTags(box, expTags(box).concat([add.dataset.tagAdd])); return; }
+    if (e.target.closest('.tag-box')) inp.focus();
+  });
+  inp.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); expCommitTag(box); }
+    else if (e.key === 'Backspace' && !inp.value) { var ts = expTags(box); if (ts.length) expSetTags(box, ts.slice(0, -1)); }
+  });
+  inp.addEventListener('input', function () { if (/[,;]/.test(inp.value)) expCommitTag(box); });
+  inp.addEventListener('blur', function () { expCommitTag(box); });
+  // The main feature becomes a tag (marked Main).
+  var pick = box.querySelector('[data-rf="main_feature_pick"]'), other = box.querySelector('[data-rf="main_feature_other"]');
+  var feature = function () { var f = expFeature(box); expSetTags(box, f ? [f].concat(expTags(box)) : expTags(box)); };
+  pick.addEventListener('change', function () { other.hidden = pick.value !== '__other'; if (!other.hidden) other.focus(); feature(); });
+  other.addEventListener('change', feature);
+  // Live links under the address and the Google link.
+  var nm = box.querySelector('[data-rf="name"]'), loc = box.querySelector('[data-rf="location"]'), ml = box.querySelector('[data-maplink]');
+  var gu = box.querySelector('[data-rf="google_url"]'), gl = box.querySelector('[data-glink]');
+  var upd = function () {
+    var h = loc.value.trim() ? mapsHref({ name: nm.value.trim(), location: loc.value.trim() }) : '';
+    ml.hidden = !h; if (h) ml.href = h;
+    var g = gu.value.trim(); if (g && !/^https?:\/\//i.test(g) && /^(www\.|maps\.|g\.page|goo\.gl|share\.google|google\.)/i.test(g)) g = 'https://' + g;
+    g = safeHref(g); gl.hidden = !g; if (g) gl.href = g;
+  };
+  [nm, loc, gu].forEach(function (el) { el.addEventListener('input', upd); });
 }
 
 /* --- reviews --- */
@@ -3162,13 +3315,24 @@ function bindKb(root) {
   });
   // stories, reviews, numbers
   root.querySelectorAll('[data-recnew]').forEach(function (b) { b.addEventListener('click', function () { state.kbEdit = {}; state.kbEdit[b.dataset.recnew] = 'new'; renderKbSection(); }); });
-  root.querySelectorAll('[data-recedit]').forEach(function (b) { b.addEventListener('click', function () { state.kbEdit = {}; state.kbEdit[b.dataset.recedit] = b.dataset.rid; renderKbSection(); var f = root.querySelector('[data-recform]'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+  root.querySelectorAll('[data-recedit]').forEach(function (b) { b.addEventListener('click', function () { state.kbEdit = {}; state.kbEdit[b.dataset.recedit] = b.dataset.rid; renderKbSection(); var f = root.querySelector('.exp-card.open') || root.querySelector('[data-recform]'); if (f) f.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
   root.querySelectorAll('[data-reccancel]').forEach(function (b) { b.addEventListener('click', function () { state.kbEdit = {}; renderKbSection(); }); });
   var LISTS = { story: 'stories', review: 'reviews', fact: 'facts', experience: 'experiences' };
   root.querySelectorAll('[data-recsave]').forEach(function (b) {
     b.addEventListener('click', async function () {
-      var kind = b.dataset.recsave, box = b.closest('[data-recform]'), body = readForm(box), id = box.dataset.rid;
+      var kind = b.dataset.recsave, box = b.closest('[data-recform]'), id = box.dataset.rid;
+      if (kind === 'experience') expCommitTag(box);
+      var body = readForm(box);
       body.business_id = state.bizId; if (id) body.id = id;
+      if (kind === 'experience') {
+        body.main_feature = expFeature(box);
+        delete body.main_feature_pick; delete body.main_feature_other;
+        var tg = splitTags(body.tags);
+        if (body.main_feature && !tg.some(function (t) { return t.toLowerCase() === body.main_feature.toLowerCase(); })) tg.unshift(body.main_feature);
+        body.tags = uniqTags(tg).join(', ');
+        if (body.name && !body.tags) { var te = box.querySelector('[data-tags]'); te.classList.add('need'); te.querySelector('[data-tag-input]').focus(); toast('Add at least one tag, like its main feature or the kind of food'); return; }
+        if (body.rating !== '' && !(Number(body.rating) >= 0 && Number(body.rating) <= 5)) { toast('The Google rating should be a number from 0 to 5, like 4.6'); return; }
+      }
       if (kind === 'story' && body.market_id && !body.community) body.community = marketName(body.market_id);
       if (kind === 'review') { var old = id && state.kb.reviews.filter(function (x) { return x.id === id; })[0]; body.community = body.market_id ? marketName(body.market_id) : (old && old.community) || null; }
       b.disabled = true;
@@ -3194,6 +3358,7 @@ function bindKb(root) {
   root.querySelectorAll('[data-recform="experience"] [data-rf="category"]').forEach(function (sel) {
     sel.addEventListener('change', function () { var cb = sel.closest('[data-recform]').querySelector('[data-rf="can_publish"]'); if (/^School/.test(sel.value)) cb.checked = false; });
   });
+  root.querySelectorAll('[data-recform="experience"]').forEach(bindExperienceForm);
   var rq = $('kb-rev-q');
   if (rq) rq.addEventListener('input', function () { state.kbRevQ = rq.value; clearTimeout(rq._t); rq._t = setTimeout(function () { renderKbSection(); var n = $('kb-rev-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
   var more = root.querySelector('[data-revmore]');
