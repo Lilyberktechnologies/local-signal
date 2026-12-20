@@ -482,6 +482,23 @@ textarea { resize: vertical; min-height: 76px; }
 .kb-used .chip { margin-left: 6px; }
 .kb-check { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; margin: 4px 0 12px; cursor: pointer; }
 .kb-check input { width: 20px; height: 20px; margin-top: 1px; flex-shrink: 0; accent-color: var(--accent); }
+/* Client stories: preview cards and the full read view */
+.story-title { display: block; min-width: 0; text-align: left; background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: 700; font-size: 15px; line-height: 1.35; color: var(--fg); cursor: pointer; overflow-wrap: anywhere; }
+.story-title:hover, .story-title:focus-visible { color: var(--accent); text-decoration: underline; }
+.story-toggle { margin-top: 8px; min-height: 32px; }
+.story-full { display: grid; gap: 14px; margin-top: 8px; padding: 4px 0 4px 14px; border-left: 3px solid var(--accent-dim); max-width: 72ch; min-width: 0; }
+.story-full .chips { margin-top: 0; }
+.story-full .exp-link { margin-top: 0; }
+.story-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-dim); margin: 0 0 4px; }
+.story-body { font-size: 14px; line-height: 1.6; color: var(--fg); margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.story-quote { margin: 0; padding-left: 12px; border-left: 3px solid var(--accent); font-size: 14px; line-height: 1.6; font-style: italic; white-space: pre-line; overflow-wrap: anywhere; }
+.story-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 0; font-size: 13px; }
+.story-facts dt { color: var(--fg-dim); }
+.story-facts dd { margin: 0; overflow-wrap: anywhere; }
+.story-privacy { background: var(--bg-raised); border-radius: var(--radius); padding: 10px 12px; }
+.story-privacy .story-body { font-size: 13px; color: var(--fg-muted); }
+.story-actions { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.story-actions .btn-link { min-height: 32px; }
 /* Local experiences: preview cards and the tag box */
 .exp-card .exp-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .exp-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; min-width: 0; }
@@ -2535,7 +2552,7 @@ var KB_HINTS = {
   other: 'Everything here is yours and saves as you type. When you tap Generate draft, Local Signal pulls only the pieces that fit that fix: your content rules first, then verified numbers, the community, your expertise, client stories and reviews, then your background and voice.',
 };
 state.kb = null; state.kbSchema = null; state.kbSec = sget(KB_KEY) || 'profile'; state.kbOpen = {}; state.kbOpenGroup = {}; state.kbDirty = {}; state.kbSaving = {};
-state.kbEdit = {}; state.kbRevQ = ''; state.kbRevLimit = 30; state.prefill = {}; state.takeOrig = {}; state.inlineSug = {}; state.addedText = {}; state.kbConflicts = null;
+state.kbEdit = {}; state.kbRevQ = ''; state.kbRevLimit = 30; state.kbStoryQ = ''; state.kbStoryOpen = {}; state.prefill = {}; state.takeOrig = {}; state.inlineSug = {}; state.addedText = {}; state.kbConflicts = null;
 var kbTimers = {};
 
 function fmtNum(n) { return Number(n || 0).toLocaleString(); }
@@ -2908,17 +2925,57 @@ function storyForm(s) {
     '</div>' + tChk('can_publish', s.can_publish, 'OK to describe in published content (following the privacy notes above)') +
     '<p class="help" style="margin:-4px 0 10px">Drafts use a story only when it’s Approved and OK to publish.</p>' + recButtons('story', s.id) + '</div>';
 }
+var STORY_PARTS = [['situation', 'The client’s situation'], ['challenges', 'Challenges'], ['strategy', 'Your recommendations and strategy'], ['accomplishments', 'Negotiations and accomplishments'], ['outcome', 'Final outcome']];
+function storyText(s) {
+  return [s.title, s.community, marketName(s.market_id), s.transaction_type, s.client_type, s.property_type, s.situation, s.challenges, s.strategy, s.accomplishments, s.outcome, s.testimonial, (s.tags || []).join(' ')].join(' ').toLowerCase();
+}
+function storyFull(s) {
+  var secs = STORY_PARTS.filter(function (p) { return s[p[0]]; }).map(function (p) {
+    return '<div class="story-sec"><p class="story-label">' + p[1] + '</p><p class="story-body">' + esc(s[p[0]]) + '</p></div>';
+  }).join('');
+  if (s.testimonial) secs += '<div class="story-sec"><p class="story-label">In the client’s words</p><blockquote class="story-quote">' + esc(s.testimonial) + '</blockquote></div>';
+  var facts = [['Community', marketName(s.market_id) || s.community], ['Date', s.transaction_date ? fmtDay(s.transaction_date) : ''], ['Transaction', s.transaction_type], ['Client', s.client_type], ['Property', s.property_type], ['Price', s.price]].filter(function (f) { return f[1]; });
+  if (facts.length) secs += '<dl class="story-facts">' + facts.map(function (f) { return '<dt>' + f[0] + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>';
+  if (s.privacy) secs += '<div class="story-privacy"><p class="story-label">Privacy notes · drafts follow these</p><p class="story-body">' + esc(s.privacy) + '</p></div>';
+  if ((s.tags || []).length) secs += '<div class="chips">' + s.tags.map(function (t) { return '<span class="chip">' + esc(t) + '</span>'; }).join('') + '</div>';
+  var ev = safeHref(s.evidence_url);
+  if (ev) secs += '<a class="exp-link" href="' + esc(ev) + '" target="_blank" rel="noopener noreferrer">Evidence link ↗</a>';
+  return secs + '<div class="story-actions"><button class="btn-link" type="button" data-storyopen="' + esc(s.id) + '">Hide story ▴</button><button class="btn-link" type="button" data-recedit="story" data-rid="' + esc(s.id) + '">Edit this story</button></div>';
+}
+function storyCard(s) {
+  var open = !!state.kbStoryOpen[s.id], teaser = s.outcome || s.situation;
+  return '<div class="kb-rec story-card' + (open ? ' open' : '') + '" data-story="' + esc(s.id) + '"><div class="kb-rec-head">' +
+    '<button class="story-title" type="button" data-storyopen="' + esc(s.id) + '" aria-expanded="' + open + '">' + esc(s.title || 'Untitled story') + '</button>' +
+    '<button class="btn-link" type="button" data-recedit="story" data-rid="' + esc(s.id) + '">Edit</button></div>' +
+    '<div class="chips">' + (s.approval === 'approved' ? '<span class="chip ok">Approved</span>' : '<span class="chip warn">Draft</span>') + (s.can_publish ? '<span class="chip ok">OK to publish</span>' : '<span class="chip">Private</span>') +
+    [marketName(s.market_id) || s.community, s.transaction_date ? fmtDay(s.transaction_date) : '', s.transaction_type, s.client_type].filter(Boolean).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' +
+    (teaser ? '<p class="kb-rec-text story-teaser"' + (open ? ' hidden' : '') + '>' + esc(teaser) + '</p>' : '') +
+    '<button class="btn-link story-toggle" type="button" data-storyopen="' + esc(s.id) + '" aria-expanded="' + open + '">' + (open ? 'Hide story ▴' : 'Read full story ▾') + '</button>' +
+    '<div class="story-full"' + (open ? '' : ' hidden') + '>' + storyFull(s) + '</div></div>';
+}
+function toggleStory(id) {
+  var box = $('kb-root'), card = box && box.querySelector('.story-card[data-story="' + id + '"]');
+  if (!card) return;
+  var open = !card.classList.contains('open');
+  state.kbStoryOpen[id] = open;
+  card.classList.toggle('open', open);
+  card.querySelector('.story-full').hidden = !open;
+  var t = card.querySelector('.story-teaser'); if (t) t.hidden = open;
+  card.querySelectorAll('.story-title, .story-toggle').forEach(function (b) { b.setAttribute('aria-expanded', open); });
+  card.querySelector('.story-toggle').textContent = open ? 'Hide story ▴' : 'Read full story ▾';
+  if (!open && card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'start' });
+}
 function kbStoriesHtml() {
   var ss = state.kb.stories, ed = state.kbEdit.story, usable = ss.filter(function (s) { return s.approval === 'approved' && s.can_publish; }).length;
+  var q = (state.kbStoryQ || '').toLowerCase().trim(), shown = ss.filter(function (s) { return !q || storyText(s).indexOf(q) >= 0; });
   return '<div class="card"><div class="card-head"><p class="card-title">Client success stories</p><p class="card-sub">' + usable + ' of ' + ss.length + ' ready for drafts</p></div>' +
-    '<p class="hint" style="margin-bottom:8px">Real transactions only. Drafts pick the stories that fit the community and question, follow your privacy notes, and never invent or embellish a client, outcome, saving or piece of feedback.</p>' +
+    '<p class="hint" style="margin-bottom:8px">Real transactions only. Drafts pick the stories that fit the community and question, follow your privacy notes, and never invent or embellish a client, outcome, saving or piece of feedback. Tap a story’s title to read all of it.</p>' +
     (ed === 'new' ? storyForm({}) : '<div class="act-buttons" style="margin:0 0 8px"><button class="btn btn-primary btn-sm" type="button" data-recnew="story">Add a story</button></div>') +
-    ss.map(function (s) {
+    (ss.length > 5 ? '<input type="text" id="kb-story-q" placeholder="Search stories, like Nocatee or relocation" value="' + esc(state.kbStoryQ || '') + '" aria-label="Search stories" style="margin:4px 0 4px">' +
+      (q ? '<p class="small muted" style="margin:4px 0 0">' + shown.length + ' of ' + ss.length + ' stories match</p>' : '') : '') +
+    shown.map(function (s) {
       if (ed === s.id) return '<div class="kb-rec">' + storyForm(s) + '</div>';
-      return '<div class="kb-rec"><div class="kb-rec-head"><div class="kb-rec-title">' + esc(s.title) + '</div><button class="btn-link" type="button" data-recedit="story" data-rid="' + esc(s.id) + '">Edit</button></div>' +
-        '<div class="chips">' + (s.approval === 'approved' ? '<span class="chip ok">Approved</span>' : '<span class="chip warn">Draft</span>') + (s.can_publish ? '<span class="chip ok">OK to publish</span>' : '<span class="chip">Private</span>') +
-        [marketName(s.market_id) || s.community, s.transaction_date ? fmtDay(s.transaction_date) : '', s.transaction_type, s.client_type].filter(Boolean).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' +
-        (s.outcome || s.situation ? '<p class="kb-rec-text">' + esc(s.outcome || s.situation) + '</p>' : '') + '</div>';
+      return storyCard(s);
     }).join('') + (ss.length ? '' : '<div class="small muted">No stories yet.</div>') + '</div>';
 }
 
@@ -3359,6 +3416,9 @@ function bindKb(root) {
     sel.addEventListener('change', function () { var cb = sel.closest('[data-recform]').querySelector('[data-rf="can_publish"]'); if (/^School/.test(sel.value)) cb.checked = false; });
   });
   root.querySelectorAll('[data-recform="experience"]').forEach(bindExperienceForm);
+  root.querySelectorAll('[data-storyopen]').forEach(function (b) { b.addEventListener('click', function () { toggleStory(b.dataset.storyopen); }); });
+  var sq = $('kb-story-q');
+  if (sq) sq.addEventListener('input', function () { state.kbStoryQ = sq.value; clearTimeout(sq._t); sq._t = setTimeout(function () { renderKbSection(); var n = $('kb-story-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
   var rq = $('kb-rev-q');
   if (rq) rq.addEventListener('input', function () { state.kbRevQ = rq.value; clearTimeout(rq._t); rq._t = setTimeout(function () { renderKbSection(); var n = $('kb-rev-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
   var more = root.querySelector('[data-revmore]');
