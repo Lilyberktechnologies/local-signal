@@ -1680,6 +1680,7 @@ function statusTag(a) {
 }
 function qualityChip(q) {
   if (!q) return '';
+  if (q.needs_recheck) return '<span class="chip warn">Re-check required</span>';
   var failing = (q.checks || []).filter(function (c) { return c.required && !c.pass; }).length;
   return q.ready ? '<span class="chip ok">Score ' + q.score + ' · ready</span>' : '<span class="chip no">Score ' + q.score + ' · ' + failing + ' to fix</span>';
 }
@@ -1984,7 +1985,7 @@ async function gradeDraft(a, d, content) {
   renderActions();
   try {
     var r = await api('draft_grade', null, { draft_id: d.id, content: content }, 150000);
-    d.quality = r.data.quality; d.content = r.data.content; state.drafts[d.id] = d;
+    d.quality = r.data.quality; d.content = r.data.content; if (r.data.updated_at) d.updated_at = r.data.updated_at; state.drafts[d.id] = d;
     delete state.edits[d.id];
     var failing = (d.quality.checks || []).filter(function (c) { return c.required && !c.pass; }).length;
     toast(d.quality.ready ? 'Checked: ready to approve' : 'Checked: ' + failing + ' thing' + (failing === 1 ? '' : 's') + ' to fix', 4000);
@@ -2051,21 +2052,53 @@ function draftMarkdown(c) {
   (c.copy_blocks || []).forEach(function (b) { md += '\n\n## ' + b.label + '\n\n' + b.text; });
   return md;
 }
-function qualityBlock(q, grading) {
+function qualityBlock(q, grading, editable, busy) {
   if (grading) return '<div class="scan-status" style="margin:0 0 4px"><div class="spinner"></div><span>Checking facts, compliance, structure and readability. About 30 seconds.</span></div>';
   if (!q) return '';
+  var controls = editable ? '<div class="small muted" style="margin:6px 0">Approve applies a suggested change to the saved draft. Decline dismisses it. Older notes may use your existing AI editor.</div>' : '';
   var checks = (q.checks || []).slice().sort(function (x, y) { var r = function (c) { return c.pass ? 2 : c.required ? 0 : 1; }; return r(x) - r(y); });
   return '<div class="row-between"><div><span class="qscore">' + esc(q.score) + '</span><span class="small muted"> / 100 quality</span></div>' + qualityChip(q) + '</div>' +
     '<ul class="checks">' + checks.map(function (c) {
       var cls = c.pass ? 'pass' : c.required ? 'fail' : 'soft';
       return '<li class="' + cls + '"><span class="mark">' + (c.pass ? '✓' : c.required ? '✗' : '!') + '</span><span><b>' + esc(c.label) + '</b>' + (c.required ? '' : ' <span class="muted">(nice to have)</span>') + (c.note ? '<span class="muted">: ' + esc(c.note) + '</span>' : '') + '</span></li>';
     }).join('') + '</ul>' +
-    ((q.issues || []).length ? '<div class="small muted" style="margin-top:12px">Editor notes</div>' + q.issues.map(function (i) {
-      return '<div class="issue">' + (i.quote ? '<div>“' + esc(i.quote) + '”</div>' : '') + '<div><b>' + esc(i.problem) + '</b></div>' + (i.fix ? '<div class="muted">Try: ' + esc(i.fix) + '</div>' : '') + '</div>';
-    }).join('') : '');
+    ((q.issues || []).length ? '<div class="small muted" style="margin-top:12px">Editor notes</div>' + controls + q.issues.map(function (i, n) {
+      return '<div class="issue">' + (i.quote ? '<div>“' + esc(i.quote) + '”</div>' : '') + '<div><b>' + esc(i.problem) + '</b></div>' + (i.fix ? '<div class="muted">Try: ' + esc(i.fix) + '</div>' : '') + (typeof i.replacement === 'string' && i.replacement !== i.fix ? '<div class="small">Replacement: ' + (i.replacement ? esc(i.replacement) : 'Remove quoted text') + '</div>' : '') + (editable ? noteButtons(n, busy) : '') + '</div>';
+    }).join('') + (editable ? noteButtons('all', busy) : '') : '') + (q.needs_recheck ? '<div class="small muted" style="margin-top:8px">Draft updated. Re-check required before final approval.</div>' : '');
+}
+function noteButtons(index, busy) {
+  var all = index === 'all', disabled = busy ? ' disabled' : '';
+  return '<div class="act-buttons" style="margin-top:8px;flex-wrap:wrap"><button type="button" class="btn btn-primary btn-sm" data-note-decision="approve" data-note-index="' + index + '"' + disabled + '>' + (all ? 'Approve all' : 'Approve') + '</button><button type="button" class="btn btn-ghost btn-sm" data-note-decision="decline" data-note-index="' + index + '"' + disabled + '>' + (all ? 'Decline all' : 'Decline') + '</button></div>';
+}
+async function decideEditorNotes(el, a, d, decision, index) {
+  if ((state.noteBusy || {})[d.id] || state.grading[d.id] || a.status !== 'drafted') return;
+  if (state.edits[d.id]) { toast('Save & re-check your unsaved edits first, then decide on the notes.', 6000); return; }
+  var indices = index === 'all' ? (d.quality.issues || []).map(function (_, i) { return i; }) : [Number(index)];
+  if (!indices.length) return;
+  (state.noteBusy = state.noteBusy || {})[d.id] = true;
+  var business = state.bizId;
+  el.innerHTML = draftPanel(a, d); bindDraftPanel(el, a, d);
+  try {
+    var r = await api('draft_decide_notes', null, { business_id: business, action_id: a.id, draft_id: d.id, expected_updated_at: d.updated_at, decision: decision, indices: indices }, 150000);
+    var saved = r.data.draft;
+    state.drafts[d.id] = saved;
+    if (r.data.applied && decision === 'approve') {
+      state.draftView[a.id] = 'preview';
+      var added = addedSentences((d.content || {}).body_markdown, (saved.content || {}).body_markdown);
+      if (added.length) state.addedText[d.id] = added;
+    }
+    var message = r.data.applied + (decision === 'approve' ? ' suggestion(s) applied and saved.' : ' suggestion(s) declined.');
+    if (r.data.unresolved) message += ' ' + r.data.unresolved + ' could not be safely located or rewritten; left open for manual editing.';
+    toast(message, 6500);
+  } catch (e) { fail('Could not save editor decisions: ')(e); }
+  finally {
+    delete state.noteBusy[d.id];
+    if (state.bizId === business) { try { await loadActions(); } catch (e) { if (el.isConnected) { el.innerHTML = draftPanel(a, state.drafts[d.id] || d); bindDraftPanel(el, a, state.drafts[d.id] || d); } } }
+  }
 }
 function draftPanel(a, d) {
   var c = contentWithEdits(d), q = d.quality, grading = !!state.grading[d.id];
+  var noteBusy = !!(state.noteBusy || {})[d.id];
   var isContent = CONTENT_ACTIONS.indexOf(a.type) >= 0;
   var view = state.draftView[a.id] || 'preview';
   var nk = d.knowledge_used && d.knowledge_used.used ? d.knowledge_used.used.length : 0;
@@ -2103,11 +2136,11 @@ function draftPanel(a, d) {
       (c.copy_blocks || []).map(function (b, i) { return '<div class="copyblock"><div class="row-between"><b class="small">' + esc(b.label) + '</b><button class="btn-link" type="button" data-copy="cb:' + i + '">Copy</button></div><pre>' + esc(b.text) + '</pre></div>'; }).join('');
   }
   var approve = a.status === 'drafted'
-    ? '<button class="btn btn-primary btn-sm" type="button" data-approve' + (q && q.ready && !grading && !state.edits[d.id] ? '' : ' disabled') + '>Approve</button>'
+    ? '<button class="btn btn-primary btn-sm" type="button" data-approve' + (q && q.ready && !grading && !noteBusy && !state.edits[d.id] ? '' : ' disabled') + '>Approve</button>'
     : '';
-  var why = a.status === 'drafted' && !grading ? (state.edits[d.id] ? 'Save & re-check your edits to approve.' : q && !q.ready ? 'Approve unlocks when every required check passes.' : '') : '';
+  var why = a.status === 'drafted' && !grading ? (state.edits[d.id] ? 'Save & re-check your edits to approve.' : q && q.needs_recheck ? 'Re-check the updated draft before approving.' : q && !q.ready ? 'Approve unlocks when every required check passes.' : '') : '';
   return '<div class="row-between"><div class="small muted">Draft v' + esc(d.version) + (d.model ? ' · written by ' + esc(d.model) : '') + ' · ' + esc(fmtDate(d.updated_at, true)) + '</div></div>' +
-    '<div style="margin-top:10px">' + qualityBlock(q, grading) + addedHtml(d) + (!q && !grading ? '<div class="act-buttons" style="margin-top:0"><button class="btn btn-primary btn-sm" type="button" data-checknow>Check this draft</button><span class="small muted">Checks facts, compliance and structure before you approve.</span></div>' : '') + '</div>' + tabs + main +
+    '<div style="margin-top:10px">' + qualityBlock(q, grading, a.status === 'drafted', noteBusy) + (noteBusy ? '<div class="small muted" role="status">Saving editor decisions…</div>' : '') + (q && q.needs_recheck && !grading ? '<div class="act-buttons"><button class="btn btn-primary btn-sm" type="button" data-checknow' + (noteBusy ? ' disabled' : '') + '>Re-check draft</button></div>' : '') + addedHtml(d) + (!q && !grading ? '<div class="act-buttons" style="margin-top:0"><button class="btn btn-primary btn-sm" type="button" data-checknow>Check this draft</button><span class="small muted">Checks facts, compliance and structure before you approve.</span></div>' : '') + '</div>' + tabs + main +
     '<div class="act-buttons">' + approve + '<button class="btn btn-ghost btn-sm" type="button" data-copy="html">Copy HTML</button><button class="btn btn-ghost btn-sm" type="button" data-copy="md">Copy Markdown</button>' +
     (why ? '<span class="small muted">' + esc(why) + '</span>' : '') + '</div>';
 }
@@ -2125,6 +2158,13 @@ function copyText(text) {
   } catch (e) { fallback(); }
 }
 function bindDraftPanel(el, a, d) {
+  if ((state.noteBusy || {})[d.id]) {
+    el.querySelectorAll('button, input, textarea, select').forEach(function (b) { b.disabled = true; });
+    return;
+  }
+  el.querySelectorAll('[data-note-decision]').forEach(function (b) {
+    b.addEventListener('click', function () { decideEditorNotes(el, a, d, b.dataset.noteDecision, b.dataset.noteIndex); });
+  });
   el.querySelectorAll('[data-dview] button').forEach(function (b) {
     b.addEventListener('click', function () { state.draftView[a.id] = b.dataset.v; el.innerHTML = draftPanel(a, d); bindDraftPanel(el, a, d); });
   });
@@ -2136,7 +2176,7 @@ function bindDraftPanel(el, a, d) {
     });
   });
   var cn = el.querySelector('[data-checknow]');
-  if (cn) cn.addEventListener('click', function () { gradeDraft(a, d, null); });
+  if (cn) cn.addEventListener('click', function () { gradeDraft(a, d, state.edits[d.id] ? contentWithEdits(d) : null); });
   var rc = el.querySelector('[data-recheck]');
   if (rc) rc.addEventListener('click', function () { gradeDraft(a, d, contentWithEdits(d)); });
   var ap = el.querySelector('[data-approve]');
