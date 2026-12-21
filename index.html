@@ -3160,14 +3160,15 @@ function reviewSourceField(r, key) {
   return Array.from(new Set(values)).join(' / ');
 }
 function reviewTable(rows) {
-  var heads = ['Source', 'Review date', 'Original reviewer', 'Name in import', 'Matched property (verified)', 'Category in import', 'Original agent / team', 'Original testimonial', 'Original rating', 'Quote approval', ''];
-  return '<div role="region" aria-label="Review spreadsheet" tabindex="0" style="overflow-x:auto;max-width:100%;"><table class="brief-table" style="min-width:1100px"><thead><tr>' +
-    heads.map(function (x) { return '<th scope="col">' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+  var heads = ['Source', 'Review date', 'Original reviewer', 'Name in import', 'Category in import', 'Original agent / team', 'Original rating', ''];
+  return '<div role="region" aria-label="Review spreadsheet" tabindex="0" style="overflow-x:auto;max-width:100%;"><table class="brief-table" style="min-width:740px;table-layout:fixed"><thead><tr>' +
+    heads.map(function (x, i) { return '<th scope="col" style="white-space:normal;' + (i === 7 ? 'width:52px;' : '') + '">' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
     rows.map(function (r) {
-      var cells = [reviewSourceField(r, "platform"), reviewSourceField(r, "review_date"), reviewSourceField(r, "reviewer"), reviewSourceField(r, "import_name"), r.verified_property_address, reviewSourceField(r, "import_category"), reviewSourceField(r, "agent"), r.text, r.rating, r.can_publish ? 'OK to quote' : 'Not approved'];
-      return '<tr>' + cells.map(function (x, i) {
-        return '<td style="vertical-align:top;white-space:normal;overflow-wrap:anywhere;' + (i === 7 ? 'min-width:260px;' : 'min-width:85px;') + '">' + esc(x == null || x === '' ? '—' : String(x)) + '</td>';
-      }).join('') + '<td><button class="btn-link" type="button" data-recedit="review" data-rid="' + esc(r.id) + '">Edit</button></td></tr>';
+      var cells = [reviewSourceField(r, "platform"), reviewSourceField(r, "review_date"), reviewSourceField(r, "reviewer"), reviewSourceField(r, "import_name"), reviewSourceField(r, "import_category"), reviewSourceField(r, "agent"), r.rating];
+      return '<tr class="review-details">' + cells.map(function (x) {
+        return '<td style="vertical-align:top;white-space:normal;overflow-wrap:anywhere;border-bottom:0">' + esc(x == null || x === '' ? '—' : String(x)) + '</td>';
+      }).join('') + '<td style="border-bottom:0;vertical-align:top"><button class="btn-link" type="button" data-recedit="review" data-rid="' + esc(r.id) + '">Edit</button></td></tr>' +
+      '<tr class="review-testimonial"><td colspan="' + heads.length + '" style="white-space:normal;vertical-align:top;padding:4px 8px 16px;"><div style="white-space:pre-wrap;overflow-wrap:anywhere;max-width:min(100%,calc(100vw - 76px));font-size:14px;line-height:1.55">' + esc(r.text == null ? '' : String(r.text)) + '</div></td></tr>';
     }).join('') + '</tbody></table></div>';
 }
 function kbReviewsHtml() {
