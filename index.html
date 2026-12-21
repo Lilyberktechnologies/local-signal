@@ -2552,7 +2552,7 @@ var KB_HINTS = {
   other: 'Everything here is yours and saves as you type. When you tap Generate draft, Local Signal pulls only the pieces that fit that fix: your content rules first, then verified numbers, the community, your expertise, client stories and reviews, then your background and voice.',
 };
 state.kb = null; state.kbSchema = null; state.kbSec = sget(KB_KEY) || 'profile'; state.kbOpen = {}; state.kbOpenGroup = {}; state.kbDirty = {}; state.kbSaving = {};
-state.kbEdit = {}; state.kbRevQ = ''; state.kbRevLimit = 30; state.kbStoryQ = ''; state.kbStoryOpen = {}; state.prefill = {}; state.takeOrig = {}; state.inlineSug = {}; state.addedText = {}; state.kbConflicts = null;
+state.kbEdit = {}; state.kbRevQ = ''; state.kbRevLimit = 30; state.kbRevView = 'table'; state.kbStoryQ = ''; state.kbStoryOpen = {}; state.prefill = {}; state.takeOrig = {}; state.inlineSug = {}; state.addedText = {}; state.kbConflicts = null;
 var kbTimers = {};
 
 function fmtNum(n) { return Number(n || 0).toLocaleString(); }
@@ -3144,29 +3144,53 @@ function reviewForm(r) {
     fg('Transaction type', tSel('transaction_type', opts(state.kbSchema.transaction_types, r.transaction_type, 'Not stated'))) +
     fg('Client type', tSel('client_type', opts(state.kbSchema.client_types, r.client_type, 'Not stated')), false, 'Only if you know it. Drafts never guess.') +
     fg('Link to the review', tIn('source_url', r.source_url, 'https://', 'url')) + fg('Topics and tags', tIn('tags', (r.tags || []).join(', '), 'e.g. negotiation, relocation')) +
+    fg('Name in import (unverified)', tIn('import_name', r.import_name, ''), false, 'Not a substitute for the original reviewer.') +
+    fg('Category in import (unverified)', tIn('import_category', r.import_category, 'Buyer / Seller')) +
+    fg('Matched property (verified only, private)', tIn('verified_property_address', r.verified_property_address, ''), true, 'Leave blank until the actual reviewer-to-transaction link is confirmed.') +
+    fg('Match evidence (private)', tArea('property_match_evidence', r.property_match_evidence, 2, '', 2000), true, 'Required with a verified property; not used in published content.') +
     '</div>' + tChk('can_publish', r.can_publish, 'OK to quote in published content') + recButtons('review', r.id) + '</div>';
+}
+function reviewSourceSummary(r) {
+  var records = Array.isArray(r.source_records) ? r.source_records : [];
+  return records.length ? records.map(function (x) { return [x.platform, x.reviewer].filter(Boolean).join(' · '); }).join('; ') : (r.platform || '');
+}
+function reviewSourceField(r, key) {
+  var records = Array.isArray(r.source_records) ? r.source_records : [];
+  var values = [r[key]].concat(records.map(function (x) { return x[key]; })).filter(Boolean);
+  return Array.from(new Set(values)).join(' / ');
+}
+function reviewTable(rows) {
+  var heads = ['Source', 'Review date', 'Original reviewer', 'Name in import', 'Matched property (verified)', 'Category in import', 'Original agent / team', 'Original testimonial', 'Original rating', 'Quote approval', ''];
+  return '<div role="region" aria-label="Review spreadsheet" tabindex="0" style="overflow-x:auto;max-width:100%;"><table class="brief-table" style="min-width:1100px"><thead><tr>' +
+    heads.map(function (x) { return '<th scope="col">' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+    rows.map(function (r) {
+      var cells = [reviewSourceField(r, "platform"), reviewSourceField(r, "review_date"), reviewSourceField(r, "reviewer"), reviewSourceField(r, "import_name"), r.verified_property_address, reviewSourceField(r, "import_category"), reviewSourceField(r, "agent"), r.text, r.rating, r.can_publish ? 'OK to quote' : 'Not approved'];
+      return '<tr>' + cells.map(function (x, i) {
+        return '<td style="vertical-align:top;white-space:normal;overflow-wrap:anywhere;' + (i === 7 ? 'min-width:260px;' : 'min-width:85px;') + '">' + esc(x == null || x === '' ? '—' : String(x)) + '</td>';
+      }).join('') + '<td><button class="btn-link" type="button" data-recedit="review" data-rid="' + esc(r.id) + '">Edit</button></td></tr>';
+    }).join('') + '</tbody></table></div>';
 }
 function kbReviewsHtml() {
   var rs = state.kb.reviews, ed = state.kbEdit.review, q = state.kbRevQ.toLowerCase();
-  var shown = rs.filter(function (r) { return !q || [r.text, r.reviewer, r.platform, r.agent, r.community, marketName(r.market_id)].join(' ').toLowerCase().indexOf(q) >= 0; });
+  var shown = rs.filter(function (r) { return !q || [r.text, r.reviewer, reviewSourceSummary(r), r.agent, r.community, marketName(r.market_id), r.import_name, r.import_category, r.verified_property_address].join(' ').toLowerCase().indexOf(q) >= 0; });
   var ok = rs.filter(function (r) { return r.can_publish; }).length;
   var imp = state.kbEdit.import;
   return '<div class="card"><div class="card-head"><p class="card-title">Reviews &amp; testimonials</p><p class="card-sub">' + ok + ' of ' + rs.length + ' OK to quote</p></div>' +
-    '<p class="hint" style="margin-bottom:8px">Your verified reviews. Drafts quote them word for word, credit only the agent named, and never assume details the review doesn’t state (like a first-time buyer).</p>' +
+    '<p class="hint" style="margin-bottom:8px">Original review wording and source are retained. Import names and categories are unverified worksheet fields; a property must have supporting evidence before it is linked.</p>' +
     (ed === 'new' ? reviewForm({ can_publish: true }) : imp ? importForm() :
-      '<div class="act-buttons" style="margin:0 0 8px"><button class="btn btn-primary btn-sm" type="button" data-recnew="review">Add a review</button><button class="btn btn-ghost btn-sm" type="button" data-import>Import reviews</button></div>') +
+      '<div class="act-buttons" style="margin:0 0 8px"><button class="btn btn-primary btn-sm" type="button" data-recnew="review">Add a review</button><button class="btn btn-ghost btn-sm" type="button" data-import>Import reviews</button><button class="btn btn-ghost btn-sm" type="button" data-revview>' + (state.kbRevView === 'table' ? 'Card view' : 'Table view') + '</button></div>') +
     (rs.length > 5 ? '<input type="text" id="kb-rev-q" placeholder="Search reviews" value="' + esc(state.kbRevQ) + '" aria-label="Search reviews" style="margin:4px 0 8px">' : '') +
-    shown.slice(0, state.kbRevLimit).map(function (r) {
+    (!ed && state.kbRevView === 'table' ? reviewTable(shown.slice(0, state.kbRevLimit)) : shown.slice(0, state.kbRevLimit).map(function (r) {
       if (ed === r.id) return '<div class="kb-rec">' + reviewForm(r) + '</div>';
       return '<div class="kb-rec"><div class="kb-rec-head"><div class="kb-rec-title">' + esc(r.reviewer || 'Client') + (r.rating ? ' <span class="small muted">' + '★'.repeat(Math.round(r.rating)) + '</span>' : '') + '</div><button class="btn-link" type="button" data-recedit="review" data-rid="' + esc(r.id) + '">Edit</button></div>' +
-        '<div class="chips">' + (r.can_publish ? '<span class="chip ok">OK to quote</span>' : '<span class="chip warn">Not approved</span>') + [r.platform, r.review_date ? fmtDay(r.review_date) : '', r.agent, marketName(r.market_id) || r.community].filter(Boolean).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' +
+        '<div class="chips">' + (r.can_publish ? '<span class="chip ok">OK to quote</span>' : '<span class="chip warn">Not approved</span>') + [reviewSourceSummary(r), r.review_date ? fmtDay(r.review_date) : '', r.agent, marketName(r.market_id) || r.community, r.import_category ? 'Import category: ' + r.import_category : '', r.import_name ? 'Import name: ' + r.import_name : '', r.verified_property_address ? 'Verified property: ' + r.verified_property_address : ''].filter(Boolean).map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join('') + '</div>' +
         '<p class="kb-rec-text">' + esc(r.text) + '</p></div>';
-    }).join('') +
+    }).join('')) +
     (shown.length > state.kbRevLimit ? '<div class="act-buttons"><button class="btn btn-ghost btn-sm" type="button" data-revmore>Show more (' + (shown.length - state.kbRevLimit) + ')</button></div>' : '') +
     (rs.length ? '' : '<div class="small muted">No reviews yet.</div>') + '</div>';
 }
 function importForm() {
-  return '<div class="box" data-importbox><p class="small" style="margin:0 0 8px">Paste rows from a spreadsheet (with the header row) or choose a CSV file. Needed: a column named <b>Review</b>. Optional: Reviewer, Date, Platform, Rating, Agent, Community, URL, Transaction type, Client type, Tags. Duplicates are skipped.</p>' +
+  return '<div class="box" data-importbox><p class="small" style="margin:0 0 8px">Paste rows from a spreadsheet (with the header row) or choose a CSV file. Needed: a column named <b>Review</b>. Optional: Reviewer, Date, Platform, Rating, Agent, Community, URL, Transaction type, Client type, Tags. RealSatisfied worksheet headers are also recognized; exact duplicates are grouped and their source entries retained within an import. Existing reviews are skipped. Matched property values are not automatically trusted.</p>' +
     '<textarea rows="6" data-impt placeholder="Reviewer&#9;Date&#9;Platform&#9;Review&#9;Rating"></textarea>' +
     '<div class="act-buttons" style="margin:8px 0"><label class="btn btn-ghost btn-sm" style="cursor:pointer">Choose a CSV file<input type="file" hidden data-impfile accept=".csv,.tsv,.txt,text/csv,text/plain"></label></div>' +
     '<div class="form-grid">' + fg('Platform, if the rows don’t say', '<select data-impplat>' + opts(['Google', 'Zillow', 'Realtor.com', 'Facebook', 'Other'], '', 'Leave blank') + '</select>') +
@@ -3421,6 +3445,8 @@ function bindKb(root) {
   if (sq) sq.addEventListener('input', function () { state.kbStoryQ = sq.value; clearTimeout(sq._t); sq._t = setTimeout(function () { renderKbSection(); var n = $('kb-story-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
   var rq = $('kb-rev-q');
   if (rq) rq.addEventListener('input', function () { state.kbRevQ = rq.value; clearTimeout(rq._t); rq._t = setTimeout(function () { renderKbSection(); var n = $('kb-rev-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); });
+  var view = root.querySelector('[data-revview]');
+  if (view) view.addEventListener('click', function () { state.kbRevView = state.kbRevView === 'table' ? 'cards' : 'table'; renderKbSection(); });
   var more = root.querySelector('[data-revmore]');
   if (more) more.addEventListener('click', function () { state.kbRevLimit += 50; renderKbSection(); });
   var imp = root.querySelector('[data-import]');
