@@ -1757,7 +1757,7 @@ function statusTag(a) {
 function qualityScoreValid(n) { return typeof n === 'number' && isFinite(n) && n >= 0 && n <= 100; }
 function qualityCanApprove(q) { return q && q.ready && q.review_valid !== false && !q.needs_recheck && qualityScoreValid(q.score) && q.score >= 95 && (q.checks || []).length > 0 && q.checks.every(function(c) { return !c.required || c.pass === true; }); }
 function requiresArticleIntegration(a) { return !!a.target_url && ['improve_article','refresh'].indexOf(a.type)>=0; }
-function articleIntegrationReady(a) { var q=a.draft && a.draft.quality && a.draft.quality.integration; return !requiresArticleIntegration(a) || !!(q && q.ready && qualityScoreValid(q.score) && q.score>=95 && q.source_hash && q.reviewed_at && q.target_url===a.target_url); }
+function articleIntegrationReady(a) { var q=a.draft && a.draft.quality && a.draft.quality.integration; return !requiresArticleIntegration(a) || !!(q && q.mode==='full' && q.ready && qualityScoreValid(q.score) && q.score>=95 && q.source_hash && q.reviewed_at && q.target_url===a.target_url); }
 function requiresPublicationReview(a) { return CONTENT_ACTIONS.indexOf(a.type) >= 0 || !!(a.evidence && a.evidence.requires_live_page_review === true); }
 function hasPublicationReview(a) { var d = a.draft, r = a.evidence && a.evidence.publication_review; return !!(articleIntegrationReady(a) && d && d.updated_at && qualityCanApprove(d.quality) && r && r.confirmed_at && r.draft_id === d.id && r.draft_updated_at === d.updated_at && r.target_url === (a.target_url || null)); }
 function legacyPublicationHold(q) { return !!(q && (q.checks || []).some(function(c) { return c.id === 'page_preservation' || c.note === 'Full existing page content has not been verified. Review the live page and preserve its existing useful content before approval.'; })); }
@@ -1850,7 +1850,7 @@ function retestBlock(a) {
     '<div class="small muted">Before: ' + esc(named(b)) + '</div>' + verdict + '<ul class="checks">' + rows + '</ul></div>';
 }
 function publishForm(a) {
-  if (a.status === 'approved' && requiresArticleIntegration(a) && !articleIntegrationReady(a)) return '<div class="box"><b>Full article review required</b><p class="small">Return to draft, open Publishing instructions, import the existing Lofty article and check the combined article at 95/100 or higher. Content approval alone does not confirm the published page.</p></div>';
+  if (a.status === 'approved' && requiresArticleIntegration(a) && !articleIntegrationReady(a)) return '<div class="box"><b>Full article review required</b><p class="small">Return to draft and prepare the complete article at 95/100 or higher. Content approval alone does not confirm the published page.</p></div>';
   if (a.status === 'approved' && requiresPublicationReview(a) && !hasPublicationReview(a)) {
     return '<div class="box" data-publish-review="' + esc(a.id) + '"><p><b>Website review</b></p><p class="small">Review the final content in Lofty before publishing. For an existing page, preserve its useful content and check the placement, headings, tables and links.</p><label class="small" style="display:flex;gap:8px;align-items:start"><input type="checkbox" data-publish-confirm> I verified the original article has not changed since import, reviewed the final content and confirmed its placement and formatting in Lofty.</label>'+(a.draft&&a.draft.quality&&a.draft.quality.integration&&a.draft.quality.integration.schema_changed?'<label class="small"><input type="checkbox" data-schema-confirm> I applied the updated FAQ schema in Lofty.</label>':'')+'<div class="form-actions" style="margin-top:12px"><button class="btn btn-primary btn-sm" type="button" data-ready-save="' + esc(a.id) + '" disabled>Ready to publish</button><button class="btn btn-ghost btn-sm" type="button" data-close="' + esc(a.id) + '">Cancel</button></div></div>';
   }
@@ -2085,6 +2085,14 @@ async function fillDraftPanel(el, a) {
   if (!el.isConnected) return;
   el.innerHTML = draftPanel(a, d);
   bindDraftPanel(el, a, d);
+  // Existing articles automatically prepare a complete rewrite on first opening.
+  if(requiresArticleIntegration(a)){
+    var p=(d.content||{}).article_integration;
+    if(a.status==='drafted'&&(!p||p.mode!=='full')&&!(state.integrating||{})[id]&&!(state.fullAttempted=state.fullAttempted||{})[id]){
+      state.fullAttempted[id]=true;runFullArticle(el,a,d,'prepare');
+    }
+    return;
+  }
   // Check each new draft automatically, once.
   if (!d.quality && !state.grading[id] && !(state.autoChecked = state.autoChecked || {})[id]) { state.autoChecked[id] = true; gradeDraft(a, d, null); }
 }
@@ -2241,37 +2249,52 @@ async function decideEditorNotes(el, a, d, decision, index) {
     if (state.bizId === business) { try { await loadActions(); } catch (e) { if (el.isConnected) { el.innerHTML = draftPanel(a, state.drafts[d.id] || d); bindDraftPanel(el, a, state.drafts[d.id] || d); } } }
   }
 }
-function articleIntegrationHtml(a,d) {
-  var plan=(d.content||{}).article_integration, q=d.quality&&d.quality.integration, editable=a.status==='drafted', busy=!!(state.integrating||{})[d.id];
-  var head='<div style="margin-top:12px"><h3>Publishing instructions</h3><p class="small"><b>Update existing article:</b> <a href="'+esc(a.target_url)+'" target="_blank" rel="noopener">'+esc(a.target_url)+'</a></p><p class="small muted">Keep the current URL, title and useful content. Import the full body from Lofty’s Source code editor; do not paste the recommendation over the whole existing article.</p>';
-  if(busy)return head+'<div class="scan-status"><div class="spinner"></div><span>Preparing the merge or checking the full article…</span></div></div>';
-  if(!editable&&!plan)return head+'<p>Return to draft to prepare the existing article merge.</p></div>';
-  var src=plan&&plan.source||{};
-  var importForm=editable?'<details '+(!plan?'open':'')+'><summary><b>'+(plan?'Import a newer original article':'Import original article')+'</b></summary><div class="form-grid" style="margin-top:10px"><div class="form-group"><label>Existing article title</label><input data-integrate-source="title" value="'+esc(src.title||'')+'"></div><div class="form-group"><label>Existing author</label><input data-integrate-source="author" value="'+esc(src.author||'')+'"></div><div class="form-group"><label>Existing SEO title</label><input data-integrate-source="meta_title" value="'+esc(src.meta_title||'')+'"></div><div class="form-group"><label>Existing SEO description</label><textarea data-integrate-source="meta_description" rows="3">'+esc(src.meta_description||'')+'</textarea></div><div class="form-group"><label>Existing schema (JSON-LD, if available)</label><textarea data-integrate-source="schema_jsonld" rows="3">'+esc(src.schema_jsonld||'')+'</textarea></div></div><div class="form-group"><label>Complete Lofty body HTML (Source code)</label><textarea data-integrate-source="html" rows="8" placeholder="Paste the entire existing article source, not a partial excerpt.">'+esc(src.html||'')+'</textarea></div><label class="small"><input type="checkbox" data-integrate-confirm> I have copied the complete current body and the existing metadata for this exact page.</label><div class="act-buttons"><button class="btn btn-primary btn-sm" type="button" data-integration-plan>Build placement plan</button></div></details>':'';
-  if(!plan)return head+importForm+'</div>';
-  var ready=!!(q&&q.ready&&q.source_hash===plan.source_hash&&q.target_url===a.target_url&&plan.quality&&plan.quality.ready&&plan.recommendation_markdown===(d.content||{}).body_markdown);
-  var blocks=plan.blocks||[], byId={};blocks.forEach(function(b){byId[b.id]=b;});
-  var labels={insert_before:'Insert BEFORE',insert_after:'Insert AFTER',replace:'REPLACE',remove:'REMOVE'};
-  var edits=(plan.edits||[]).map(function(e,i){var b=byId[e.block_id]||{};return '<div class="box" style="background:var(--card,#fff);margin:8px 0"><div class="row-between"><b>'+esc(labels[e.operation]||e.operation)+' · '+esc(e.block_id)+'</b>'+(editable?'<label class="small"><input type="checkbox" data-integrate-include="'+i+'" checked> Include</label>':'')+'</div><p class="small"><b>Section:</b> '+esc(b.heading||'')+'</p><p class="small muted">'+esc(e.reason)+'</p><details><summary>Exact existing anchor</summary><pre class="codebox" style="white-space:pre-wrap">'+esc(b.markdown||'')+'</pre></details>'+(e.operation!=='remove'?'<div class="form-group"><label>New content (Markdown)</label><textarea data-integrate-edit="'+i+'" rows="4" '+(editable?'':'readonly')+'>'+esc(e.markdown)+'</textarea></div>':'<p class="small" style="color:var(--red)">Remove only this exact block.</p>')+'</div>';}).join('');
-  var additional=editable?'<div class="box" style="margin:12px 0"><b>Add a manual edit to resolve a full-article finding</b><div class="form-grid" style="margin-top:8px"><div class="form-group"><label>Exact existing block</label><select data-integrate-new-block><option value="">Choose block</option>'+blocks.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.id+' · '+b.heading+' — '+b.markdown.slice(0,80)+(b.protected?' (protected)':''))+'</option>';}).join('')+'</select></div><div class="form-group"><label>Operation</label><select data-integrate-new-operation><option value="insert_before">Insert before</option><option value="insert_after">Insert after</option><option value="replace">Replace</option><option value="remove">Remove</option></select></div></div><div class="form-group"><label>Reason</label><input data-integrate-new-reason placeholder="Why this exact block needs a change"></div><div class="form-group"><label>New Markdown (empty only for removal)</label><textarea data-integrate-new-markdown rows="4"></textarea></div><p class="small muted">Leave the block selector empty if no additional edit is needed. Exclude any old edit at the same anchor.</p></div>':'';
-  var baseline='<div class="box"><b>Original published article score: '+(plan.original_quality&&plan.original_quality.review_valid?esc(plan.original_quality.score)+'/100':'Not verified')+'</b>'+(editable?'<div class="act-buttons"><button class="btn btn-ghost btn-sm" data-integration-baseline>Check original article</button></div>':'')+'</div>';
-  var score=plan.quality?'<div class="box"><b>Full combined article score</b>'+qualityBlock(plan.quality,false,false,false)+'<p class="small muted">'+(ready?'Every required editorial check passed. Review the final source and placement before publishing.':'Fix the full-article findings, not just the original recommendation. Recheck after changing the plan.')+'</p></div>':'<p class="small muted">Full combined article has not been graded. The original recommendation score is separate.</p>';
-  return head+importForm+'<div class="chips"><span class="chip">'+blocks.length+' original blocks backed up</span><span class="chip">'+(plan.edits||[]).length+' proposed edits</span><span class="chip '+(ready?'ok':'warn')+'">'+(ready?'Full article ready':'Full article review pending')+'</span></div>'+
-    '<details style="margin-top:12px"><summary><b>Current article (original)</b></summary><p class="small muted">Original HTML is preserved in the backup.</p><div class="preview">'+mdToHtml(blocks.map(function(b){return b.markdown;}).join('\n\n'),true)+'</div><button class="btn btn-ghost btn-sm" type="button" data-integration-copy="backup">Copy original HTML backup</button></details>'+
-    '<details open style="margin-top:12px"><summary><b>Recommended changes and exact placement</b></summary>'+(plan.planning_error&&!plan.edits.length?'<p class="small">Automatic placement could not be validated. Your complete original is backed up; add a manual edit or rebuild the plan.</p>':'')+edits+additional+(editable?'<div class="act-buttons"><button class="btn btn-primary btn-sm" type="button" data-integration-review>Apply selected edits &amp; check full article</button></div>':'')+'</details>'+
-    baseline+score+(q&&q.schema_changed?'<div class="box"><b>FAQ schema needs updating too</b><p class="small">Copy this reconciled JSON into the Lofty Schema tab when the article is ready.</p><button class="btn btn-ghost btn-sm" data-integration-copy="schema"'+(ready?'':' disabled')+'>Copy updated FAQ schema</button></div>':'')+'<details style="margin-top:12px"><summary><b>Final article (combined)</b></summary><p class="small muted">Preview reflects the last saved plan. Original HTML, formatting and protected blocks are preserved in the export.</p><div class="preview"><h1>'+esc(src.title)+'</h1>'+mdToHtml(plan.final_markdown,true)+'</div></details>'+
-    '<div class="act-buttons"><button class="btn btn-primary btn-sm" type="button" data-integration-copy="rich"'+(ready?'':' disabled')+'>Copy final article for Lofty</button><button class="btn btn-ghost btn-sm" type="button" data-integration-copy="source"'+(ready?'':' disabled')+'>Copy final HTML source</button></div><p class="small muted">Only the combined body is copied. Keep the existing title, URL and SEO fields. If FAQ schema changed, copy it separately. Reopen the original in Lofty to verify it has not changed since import.</p></div>';
+function fullArticleSummary(a,d){
+  var p=(d.content||{}).article_integration, full=p&&p.mode==='full',busy=(state.integrating||{})[d.id],error=(state.fullErrors||{})[d.id],editable=a.status==='drafted',ready=full&&qualityCanApprove(d.quality)&&articleIntegrationReady({draft:d,target_url:a.target_url,type:a.type});
+  var s='<div class="box" style="margin:12px 0"><b>Existing article</b><p class="small"><a href="'+esc(a.target_url)+'" target="_blank" rel="noopener">'+esc(a.target_url)+'</a></p>';
+  if(busy)return s+'<div class="scan-status"><div class="spinner"></div><span>'+esc(busy)+'</span></div></div>';
+  if(error)s+='<p class="small" style="color:var(--red)">'+esc(error)+'</p>';
+  if(!full){
+    s+='<p class="small">Local Signal reads the original, integrates improvements and checks one complete article. Your existing URL and original backup are kept.</p>';
+    if(editable)s+='<button class="btn btn-primary btn-sm" data-full-prepare>Prepare complete article</button>';
+    if(editable&&error&&/source needed/i.test(error))s+='<details style="margin-top:12px"><summary>Import original from Lofty (only if automatic retrieval is unavailable)</summary><div class="form-group"><label>Existing title</label><input data-full-source="title"></div><div class="form-group"><label>Author</label><input data-full-source="author"></div><div class="form-group"><label>SEO title</label><input data-full-source="meta_title"></div><div class="form-group"><label>SEO description</label><textarea data-full-source="meta_description"></textarea></div><div class="form-group"><label>Existing JSON-LD schema</label><textarea data-full-source="schema_jsonld"></textarea></div><div class="form-group"><label>Complete original HTML (Source code)</label><textarea data-full-source="html" rows="5"></textarea></div><button class="btn btn-primary btn-sm" data-full-import>Import &amp; prepare article</button></details>';
+    return s+'</div>';
+  }
+  s+='<b>What changed</b><ul style="margin:6px 0;padding-left:20px">'+(p.changes||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul><p class="small muted">Original article backed up · '+(ready?'Complete article checked and ready for your approval.':'Complete article review pending. Copy and approval unlock at 95/100 with every required check passed.')+'</p>';
+  if(editable&&!ready)s+='<button class="btn btn-primary btn-sm" data-full-polish>Automatically fix &amp; re-check</button>';
+  if(editable&&ready)s+='<button class="btn btn-ghost btn-sm" data-full-polish>Polish again</button>';
+  s+='<details style="margin-top:8px"><summary>Original backup</summary><button class="btn btn-ghost btn-sm" data-integration-copy="backup">Copy original HTML</button></details>';
+  return s+'</div>';
 }
-async function runArticleIntegration(el,a,d,op) {
-  if((state.integrating||{})[d.id])return;
-  var body={op:op,draft_id:d.id,action_id:a.id,business_id:state.bizId,expected_updated_at:d.updated_at};
-  if(op==='integrate_plan'){var box=el.querySelector('[data-integrate-confirm]');if(!box||!box.checked){toast('Confirm the complete current Lofty article first.');return;}var source={url:a.target_url};el.querySelectorAll('[data-integrate-source]').forEach(function(f){source[f.dataset.integrateSource]=f.value;});if(!source.title.trim()||!source.html.trim()){toast('Paste the existing title and complete source.');return;}body.source=source;}
-  else if(op==='integrate_review') {var plan=(d.content||{}).article_integration;body.edits=(plan.edits||[]).map(function(e,i){var check=el.querySelector('[data-integrate-include="'+i+'"]'),input=el.querySelector('[data-integrate-edit="'+i+'"]');return check&&check.checked?Object.assign({},e,{markdown:input?input.value:e.markdown}):null;}).filter(Boolean);var newBlock=el.querySelector('[data-integrate-new-block]');if(newBlock&&newBlock.value){body.edits.push({block_id:newBlock.value,operation:el.querySelector('[data-integrate-new-operation]').value,reason:el.querySelector('[data-integrate-new-reason]').value,markdown:el.querySelector('[data-integrate-new-markdown]').value});}if(!body.edits.length){toast('Select at least one change.');return;}}
-  if(state.edits[d.id]){toast('Save and re-check recommendation edits first.');return;}
-  (state.integrating=state.integrating||{})[d.id]=true;el.innerHTML=draftPanel(a,d);bindDraftPanel(el,a,d);
-  try {var r=await api('draft_integration',null,body,150000);state.drafts[d.id]=r.data.draft;toast(op==='integrate_plan'?'Placement plan saved. Review and check the full article.':'Full article check saved.');}
-  catch(e){fail('Article integration: ')(e);}
-  finally{delete state.integrating[d.id];try{await loadActions();}catch(e){if(el.isConnected){el.innerHTML=draftPanel(a,state.drafts[d.id]||d);bindDraftPanel(el,a,state.drafts[d.id]||d);}}}
+async function runFullArticle(el,a,d,kind,manualSource){
+  if((state.integrating||{})[d.id]||a.status!=='drafted')return;
+  var id=d.id,working=d,manual=kind==='manual'?contentWithEdits(d):null;
+  (state.fullErrors=state.fullErrors||{})[id]='';
+  function stepLabel(label){(state.integrating=state.integrating||{})[id]=label;if(el.isConnected){el.innerHTML=draftPanel(a,working);bindDraftPanel(el,a,working);}}
+  async function step(op,label,extra){
+    stepLabel(label);
+    var body=Object.assign({op:op,draft_id:id,action_id:a.id,business_id:state.bizId,expected_updated_at:working.updated_at},extra||{});
+    var r=await api('draft_integration',null,body,150000);working=r.data.draft;state.drafts[id]=working;
+  }
+  try{
+    var p=(working.content||{}).article_integration;
+    if(kind==='prepare'||!p||p.mode!=='full')await step('full_prepare','Rewriting the entire existing article…',manualSource?{source:manualSource}:{});
+    else if(kind==='polish')await step('full_polish','Automatically correcting the remaining editorial issues…');
+    p=(working.content||{}).article_integration;
+    if(!p.original_quality||!p.original_quality.review_valid){try{await step('full_baseline','Checking the original published article…');}catch(e){if(e instanceof AuthError)throw e;}}
+    await step('full_grade','Grading the complete revised article…',manual?{manual_content:manual}:{});
+    delete state.edits[id];
+    // A manual edit is graded exactly as written. Automated edits use a bounded repair loop.
+    if(kind!=='manual'){
+      for(var i=0;i<3&&!qualityCanApprove(working.quality);i++){
+        if(!working.quality.review_valid){await step('full_grade','Retrying the unverified editorial review…');if(qualityCanApprove(working.quality))break;}
+        await step('full_polish','Refining the article from the remaining findings ('+(i+1)+'/3)…');
+        await step('full_grade','Rechecking the entire polished article…');
+      }
+    }
+    toast(qualityCanApprove(working.quality)?'Complete article ready to approve.':'Full article saved; some checks still need attention.',5000);
+  }catch(e){state.fullErrors[id]=e.message||String(e);fail('Full article: ')(e);}
+  finally{delete state.integrating[id];try{await loadActions();}catch(e){if(el.isConnected){el.innerHTML=draftPanel(a,working);bindDraftPanel(el,a,working);}}}
 }
 function copyIntegratedArticle(plan,mode) {
   if(mode==='schema'){copyText(plan.final_schema,'Updated FAQ schema copied.');return;}
@@ -2284,16 +2307,15 @@ function draftPanel(a, d) {
   var c = contentWithEdits(d), q = d.quality, grading = !!state.grading[d.id];
   var noteBusy = !!(state.noteBusy || {})[d.id];
   var isContent = CONTENT_ACTIONS.indexOf(a.type) >= 0;
-  var view = state.draftView[a.id] || 'preview';
+  var existing=requiresArticleIntegration(a), plan=(d.content||{}).article_integration, full=existing&&plan&&plan.mode==='full';
+  var view = state.draftView[a.id] || 'preview';if(view==='integration')view='preview';
   var nk = d.knowledge_used && d.knowledge_used.used ? d.knowledge_used.used.length : 0;
-  var tabs = '<div class="seg" style="margin-top:14px;flex-wrap:wrap" data-dview>' + [['preview', 'Preview'], ['edit', 'Edit'], ['details', isContent ? 'SEO' : 'Details'], ['knowledge', 'Knowledge' + (nk ? ' (' + nk + ')' : '')]].concat(requiresArticleIntegration(a)?[['integration','Publishing instructions']]:[]).map(function (v) {
+  var tabs = '<div class="seg" style="margin-top:14px;flex-wrap:wrap" data-dview>' + [['preview', 'Preview'], ['edit', 'Edit'], ['details', isContent ? 'SEO' : 'Details'], ['knowledge', 'Knowledge' + (nk ? ' (' + nk + ')' : '')]].map(function (v) {
     return '<button type="button" data-v="' + v[0] + '"' + (view === v[0] ? ' class="on"' : '') + '>' + v[1] + '</button>';
   }).join('') + '</div>';
   var main;
-  if (view === 'integration' && requiresArticleIntegration(a)) {
-    main=articleIntegrationHtml(a,d);
-  } else if (view === 'edit') {
-    main = '<div style="margin-top:12px"><div class="form-group"><label>Title</label><input type="text" data-e="title" value="' + esc(c.title || '') + '"></div>' +
+  if(existing&&!full){main='';} else if (view === 'edit') {
+    main = '<div style="margin-top:12px"><div class="form-group"><label>Title</label><input type="text" data-e="title" '+(full?'readonly':'')+' value="' + esc(c.title || '') + '"></div>' +
       '<div class="form-group"><label>' + (isContent ? 'Article (Markdown)' : 'What to do (Markdown)') + '</label><textarea class="editor" data-e="body_markdown" rows="18">' + esc(c.body_markdown || '') + '</textarea>' +
       '<p class="help">Fill any [add figure: …] blanks with real numbers, or delete the sentence.</p></div>' +
       (isContent ? '<div class="form-grid"><div class="form-group"><label>Meta title <span class="muted" data-count="meta_title">' + (c.meta_title || '').length + '</span></label><input type="text" data-e="meta_title" value="' + esc(c.meta_title || '') + '"></div>' +
@@ -2321,13 +2343,21 @@ function draftPanel(a, d) {
       (c.steps && c.steps.length ? '<h2>Steps</h2><ol>' + c.steps.map(function (s) { return '<li>' + mdInline(s, true) + '</li>'; }).join('') + '</ol>' : '') + '</div>' +
       (c.copy_blocks || []).map(function (b, i) { return '<div class="copyblock"><div class="row-between"><b class="small">' + esc(b.label) + '</b><button class="btn-link" type="button" data-copy="cb:' + i + '">Copy</button></div><pre>' + esc(b.text) + '</pre></div>'; }).join('');
   }
+  var fullReady=!existing||(full&&articleIntegrationReady({draft:d,target_url:a.target_url,type:a.type})&&qualityCanApprove(q));
+  var integrationBusy=!!(state.integrating||{})[d.id];
   var approve = a.status === 'drafted'
-    ? '<button class="btn btn-primary btn-sm" type="button" data-approve' + (qualityCanApprove(q) && !grading && !noteBusy && !state.edits[d.id] ? '' : ' disabled') + '>Approve Content</button>'
+    ? '<button class="btn btn-primary btn-sm" type="button" data-approve' + (qualityCanApprove(q) && fullReady && !integrationBusy && !grading && !noteBusy && !state.edits[d.id] ? '' : ' disabled') + '>Approve Content</button>'
     : '';
   var why = a.status === 'drafted' && !grading ? (state.edits[d.id] ? 'Save & re-check your edits to approve.' : q && q.needs_recheck ? 'Re-check the updated draft before approving.' : q && !qualityCanApprove(q) ? 'Approve Content unlocks at 95/100 or higher with every required editorial check passed. Website review is separate.' : '') : '';
+  if(existing){
+    var copyReady=fullReady&&a.status==='approved'&&!state.edits[d.id]&&!integrationBusy;
+    var score=full&&q&&q.integration&&q.integration.reviewed_at?qualityBlock(q,false,false,false):'';
+    var copy='<button class="btn btn-primary btn-sm" data-integration-copy="rich"'+(copyReady?'':' disabled')+'>Copy full article for Lofty</button><button class="btn btn-ghost btn-sm" data-integration-copy="source"'+(copyReady?'':' disabled')+'>Copy HTML source</button>'+(full&&q&&q.integration&&q.integration.schema_changed?'<button class="btn btn-ghost btn-sm" data-integration-copy="schema"'+(copyReady?'':' disabled')+'>Copy updated schema</button>':'');
+    return fullArticleSummary(a,d)+(integrationBusy?'':score+(full?tabs+main:''))+'<div class="act-buttons">'+(full&&!integrationBusy?approve:'')+copy+'</div>'+(full&&!copyReady?'<p class="small muted">Approve the complete, verified article before copying it to Lofty.</p>':'');
+  }
   return '<div class="row-between"><div class="small muted">Draft v' + esc(d.version) + (d.model ? ' · written by ' + esc(d.model) : '') + ' · ' + esc(fmtDate(d.updated_at, true)) + '</div></div>' +
     '<div style="margin-top:10px">' + qualityBlock(q, grading, a.status === 'drafted', noteBusy) + (noteBusy ? '<div class="small muted" role="status">Saving editor decisions…</div>' : '') + (q && (q.needs_recheck || legacyPublicationHold(q)) && !grading ? '<div class="act-buttons"><button class="btn btn-primary btn-sm" type="button" data-checknow' + (noteBusy ? ' disabled' : '') + '>Re-check draft</button></div>' : '') + addedHtml(d) + (!q && !grading ? '<div class="act-buttons" style="margin-top:0"><button class="btn btn-primary btn-sm" type="button" data-checknow>Check this draft</button><span class="small muted">Checks facts, compliance and structure before you approve.</span></div>' : '') + '</div>' + tabs + main +
-    (requiresArticleIntegration(a) && view!=='integration'?'<p class="small"><b>Existing article:</b> open Publishing instructions to find exact placement and grade the complete merged article. These copy buttons export only the recommendation.</p>':'') + '<div class="act-buttons">' + approve + (view==='integration'?'':(c.body_markdown ? '<button class="btn btn-primary btn-sm" type="button" data-copy="lofty">Copy for Lofty</button>' + (a.type === 'improve_article' ? '<button class="btn btn-ghost btn-sm" type="button" data-copy="lofty-section">Copy as section</button>' : '') + '<button class="btn btn-ghost btn-sm" type="button" data-copy="lofty-source">Copy Lofty source</button>' : '') + '<button class="btn btn-ghost btn-sm" type="button" data-copy="html">Copy HTML + schema</button><button class="btn btn-ghost btn-sm" type="button" data-copy="md">Copy Markdown</button>' +
+    '<div class="act-buttons">' + approve + (view==='integration'?'':(c.body_markdown ? '<button class="btn btn-primary btn-sm" type="button" data-copy="lofty">Copy for Lofty</button>' + (a.type === 'improve_article' ? '<button class="btn btn-ghost btn-sm" type="button" data-copy="lofty-section">Copy as section</button>' : '') + '<button class="btn btn-ghost btn-sm" type="button" data-copy="lofty-source">Copy Lofty source</button>' : '') + '<button class="btn btn-ghost btn-sm" type="button" data-copy="html">Copy HTML + schema</button><button class="btn btn-ghost btn-sm" type="button" data-copy="md">Copy Markdown</button>' +
     (c.body_markdown ? '<span class="small muted">Lofty: paste normally into Blog Post Content; enter the title separately. For an existing article, use Copy as section to include a section heading. Source code is the fallback.</span>' : '') +
     (why ? '<span class="small muted">' + esc(why) + '</span>' : '')) + '</div>';
 }
@@ -2350,11 +2380,10 @@ function bindDraftPanel(el, a, d) {
     el.querySelectorAll('button, input, textarea, select').forEach(function (b) { b.disabled = true; });
     return;
   }
-  var ip=el.querySelector('[data-integration-plan]'),ir=el.querySelector('[data-integration-review]');
-  if(ip)ip.addEventListener('click',function(){runArticleIntegration(el,a,d,'integrate_plan');});
-  var ib=el.querySelector('[data-integration-baseline]');if(ib)ib.addEventListener('click',function(){runArticleIntegration(el,a,d,'integrate_baseline');});
-  if(ir)ir.addEventListener('click',function(){runArticleIntegration(el,a,d,'integrate_review');});
-  el.querySelectorAll('[data-integrate-edit],[data-integrate-include],[data-integrate-source],[data-integrate-new-block],[data-integrate-new-operation],[data-integrate-new-reason],[data-integrate-new-markdown]').forEach(function(f){f.addEventListener('input',function(){el.querySelectorAll('[data-integration-copy="rich"],[data-integration-copy="source"],[data-integration-copy="schema"]').forEach(function(b){b.disabled=true;});});});
+  var fp=el.querySelector('[data-full-prepare]'), fpol=el.querySelector('[data-full-polish]'), fi=el.querySelector('[data-full-import]');
+  if(fp)fp.addEventListener('click',function(){runFullArticle(el,a,d,'prepare');});
+  if(fpol)fpol.addEventListener('click',function(){if(state.edits[d.id]){toast('Save and re-check your edits first.');return;}runFullArticle(el,a,d,'polish');});
+  if(fi)fi.addEventListener('click',function(){var source={url:a.target_url};el.querySelectorAll('[data-full-source]').forEach(function(f){source[f.dataset.fullSource]=f.value;});if(!source.title||!source.html){toast('Enter the original title and complete source.');return;}runFullArticle(el,a,d,'prepare',source);});
   el.querySelectorAll('[data-integration-copy]').forEach(function(b){b.addEventListener('click',function(){var p=(d.content||{}).article_integration;if(p&&!b.disabled)copyIntegratedArticle(p,b.dataset.integrationCopy);});});
   el.querySelectorAll('[data-note-decision]').forEach(function (b) {
     b.addEventListener('click', function () { decideEditorNotes(el, a, d, b.dataset.noteDecision, b.dataset.noteIndex); });
@@ -2367,12 +2396,13 @@ function bindDraftPanel(el, a, d) {
       (state.edits[d.id] = state.edits[d.id] || {})[inp.dataset.e] = inp.value;
       var cnt = el.querySelector('[data-count="' + inp.dataset.e + '"]'); if (cnt) cnt.textContent = inp.value.length;
       var ap = el.querySelector('[data-approve]'); if (ap) ap.disabled = true;
+      el.querySelectorAll('[data-integration-copy="rich"],[data-integration-copy="source"],[data-integration-copy="schema"]').forEach(function(b){b.disabled=true;});
     });
   });
   var cn = el.querySelector('[data-checknow]');
   if (cn) cn.addEventListener('click', function () { gradeDraft(a, d, state.edits[d.id] ? contentWithEdits(d) : null); });
   var rc = el.querySelector('[data-recheck]');
-  if (rc) rc.addEventListener('click', function () { gradeDraft(a, d, contentWithEdits(d)); });
+  if (rc) rc.addEventListener('click', function () { if(requiresArticleIntegration(a))runFullArticle(el,a,d,'manual');else gradeDraft(a, d, contentWithEdits(d)); });
   var ap = el.querySelector('[data-approve]');
   if (ap) ap.addEventListener('click', async function () {
     ap.disabled = true;
