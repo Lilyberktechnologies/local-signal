@@ -1073,8 +1073,8 @@ function renderPerformance(snapshots, inventory) {
     }).join('')+'</tbody></table></div>';
   }
   // A saved realtime event report is evidence of collection, not a historical traffic trend.
-  var ga = snapshots.find(function(x){return x.provider==='ga4' && x.dimension==='site';});
-  function gaCard() {
+  var ga = snapshots.filter(function(x){return x.provider==='ga4' && x.dimension==='site';}).sort(function(a,b){return Number(a.scope==='realtime_30m_events')-Number(b.scope==='realtime_30m_events');});
+  function gaCard(ga) {
     if (!ga) return '<p class="muted">No saved Analytics report for this business.</p>';
     var a=Array.isArray(ga.rows)?ga.rows:[];
     var intro='<p class="small muted">'+esc('Property '+ga.property+' · '+ga.scope+' · saved '+fmtDate(ga.imported_at,true))+'</p>';
@@ -1095,7 +1095,7 @@ function renderPerformance(snapshots, inventory) {
     '<div class="card"><h3>Page read coverage</h3><div class="quality-compare">'+[['Full server read',coverage.full],['Partial or historical only',coverage.partial],['Fetch errors',coverage.error],['Other / skipped / pending',coverage.other]].map(function(x){return '<div class="quality-compare-cell"><span class="small muted">'+esc(x[0])+'</span><strong>'+esc(x[1])+'</strong></div>';}).join('')+'</div><p class="small muted">A fetch error is not proof a page is broken or unindexed. A cached heading-only record is not a full content read.</p></div>' +
     '<div class="card"><h3>Page performance</h3>'+table(pages,'page')+'<p class="small muted">Pages not returned in this sample have unknown metrics, not zero. Use the exact URL to match a recommendation.</p></div>'+
     '<div class="card"><h3>Search query opportunities</h3>'+table(queries,'query')+'<p class="small muted">Search Console omits anonymized queries. These are directional keyword opportunities, not competitor rankings.</p></div>'+
-    '<div class="card"><h3>Google Analytics</h3>'+gaCard()+'</div><div class="card"><h3>Local map rankings</h3><p class="muted">No geo-grid report imported for this business. Connect an authorized geographic rank-data provider before reporting results.</p></div>';
+    '<div class="card"><h3>Google Analytics</h3>'+ (ga.length ? ga.map(gaCard).join('<hr>') : gaCard(null)) +'</div><div class="card"><h3>Local map rankings</h3><p class="muted">No geo-grid report imported for this business. Connect an authorized geographic rank-data provider before reporting results.</p></div>';
   panel.querySelectorAll('[data-perf-filter]').forEach(function(input) {
     input.addEventListener('input',function(){
       var filter=input.value.trim().toLowerCase();
