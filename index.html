@@ -1751,11 +1751,14 @@ function actionGroup(sid, acts, refs) {
 }
 function statusTag(a) {
   if (a.done_manually && (a.status === 'published' || a.status === 'retesting')) return '<span class="chip ok">Done</span>';
-  var m = { recommended: ['To do', ''], drafting: ['Writing…', 't1'], drafted: ['Draft ready', 't1'], approved: ['Approved', 'ok'], published: ['Published', 'ok'], retesting: ['Re-testing', 'ok'], improved: ['Visibility up', 'ok'], no_change: ['No change yet', 'warn'], dismissed: ['Dismissed', ''] }[a.status] || [a.status, ''];
+  var m = { recommended: ['To do', ''], drafting: ['Writing…', 't1'], drafted: ['Draft ready', 't1'], approved: ['Content approved', 'ok'], published: ['Published', 'ok'], retesting: ['Re-testing', 'ok'], improved: ['Visibility up', 'ok'], no_change: ['No change yet', 'warn'], dismissed: ['Dismissed', ''] }[a.status] || [a.status, ''];
   return '<span class="chip ' + m[1] + '">' + esc(m[0]) + '</span>';
 }
 function qualityScoreValid(n) { return typeof n === 'number' && isFinite(n) && n >= 0 && n <= 100; }
-function qualityCanApprove(q) { return q && q.ready && !q.needs_recheck && qualityScoreValid(q.score) && q.score >= 95 && (q.checks || []).length > 0 && q.checks.every(function(c) { return !c.required || c.pass === true; }); }
+function qualityCanApprove(q) { return q && q.ready && q.review_valid !== false && !q.needs_recheck && qualityScoreValid(q.score) && q.score >= 95 && (q.checks || []).length > 0 && q.checks.every(function(c) { return !c.required || c.pass === true; }); }
+function requiresPublicationReview(a) { return CONTENT_ACTIONS.indexOf(a.type) >= 0 || !!(a.evidence && a.evidence.requires_live_page_review === true); }
+function hasPublicationReview(a) { var d = a.draft, r = a.evidence && a.evidence.publication_review; return !!(d && d.updated_at && qualityCanApprove(d.quality) && r && r.confirmed_at && r.draft_id === d.id && r.draft_updated_at === d.updated_at && r.target_url === (a.target_url || null)); }
+function legacyPublicationHold(q) { return !!(q && (q.checks || []).some(function(c) { return c.id === 'page_preservation' || c.note === 'Full existing page content has not been verified. Review the live page and preserve its existing useful content before approval.'; })); }
 function qualityComparisonHtml(q) {
   if (!q || !qualityScoreValid(q.score)) return '';
   var before = qualityScoreValid(q.baseline_score) ? q.baseline_score : null;
@@ -1778,7 +1781,7 @@ function actionCard(a, hostSid) {
   var others = actPrompts(a).filter(function (id) { return id !== hostSid && id !== 'none'; });
   var chips = '<div class="chips" style="margin-top:0"><span class="chip t1">' + esc(ACTION_NAMES[a.type] || a.type) + '</span>' + statusTag(a) +
     '<span class="chip">Impact: ' + esc(a.impact) + '</span><span class="chip">Effort: ' + esc(a.effort) + '</span>' + (a.status === 'drafted' ? qualityChip(d && d.quality) : '') +
-    (others.length ? '<span class="chip ok">Helps ' + (others.length + 1) + ' questions</span>' : '') + '</div>';
+    (a.status === 'approved' && requiresPublicationReview(a) ? '<span class="chip ' + (hasPublicationReview(a) ? 'ok">Ready to publish' : 'warn">Website review pending') + '</span>' : '') + (others.length ? '<span class="chip ok">Helps ' + (others.length + 1) + ' questions</span>' : '') + '</div>';
   var target = (a.target_url ? '<p class="small" style="margin:6px 0 0"><span class="muted">Page to improve:</span> <a href="' + esc(a.target_url) + '" target="_blank" rel="noopener">' + esc(a.target_url.replace(/^https?:\/\/(www\.)?/, '')) + '</a></p>' : '') +
     (others.length ? '<p class="shared">Also helps: ' + others.map(function (id) { return '<b>' + esc(promptLabel(id)) + '</b>'; }).join(', ') + '</p>' : '') +
     (a.evidence && a.evidence.flags && a.evidence.flags.length ? '<p class="small" style="color:var(--orange);margin:6px 0 0">Fair Housing: reword ' + a.evidence.flags.map(function (x) { return '“' + esc(x.phrase) + '”'; }).join(', ') + ' before publishing.</p>' : '');
@@ -1790,7 +1793,7 @@ function actionCard(a, hostSid) {
       btns.push('<button class="btn btn-primary btn-sm" type="button" data-quickdraft="' + esc(a.id) + '">Generate draft</button>');
       btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="take" data-aid="' + esc(a.id) + '">' + (open === 'take' ? 'Hide answers' : 'Review answers first') + '</button>');
     } else btns.push('<button class="btn btn-primary btn-sm" type="button" data-toggle="take" data-aid="' + esc(a.id) + '">' + (d ? 'Try again' : 'Write it') + '</button>');
-    btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="done" data-aid="' + esc(a.id) + '">' + (open === 'done' ? 'Cancel' : 'Mark done') + '</button>');
+    if (!(requiresPublicationReview(a) && d && d.status === 'ready')) btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="done" data-aid="' + esc(a.id) + '">' + (open === 'done' ? 'Cancel' : 'Mark done') + '</button>');
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-update="dismiss" data-aid="' + esc(a.id) + '">Not now</button>');
     if (d && d.status === 'failed') extra = '<p class="small" style="color:var(--red);margin:8px 0 0">Last draft didn’t finish: ' + esc(d.error || 'unknown error') + '</p>';
   } else if (a.status === 'drafting') {
@@ -1798,10 +1801,10 @@ function actionCard(a, hostSid) {
   } else if (a.status === 'drafted') {
     btns.push(draftBtn);
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="take" data-aid="' + esc(a.id) + '">Write it again</button>');
-    btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="done" data-aid="' + esc(a.id) + '">' + (open === 'done' ? 'Cancel' : 'Mark done') + '</button>');
+    if (!(requiresPublicationReview(a) && d && d.status === 'ready')) btns.push('<button class="btn btn-ghost btn-sm" type="button" data-toggle="done" data-aid="' + esc(a.id) + '">' + (open === 'done' ? 'Cancel' : 'Mark done') + '</button>');
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-update="dismiss" data-aid="' + esc(a.id) + '">Not now</button>');
   } else if (a.status === 'approved') {
-    btns.push('<button class="btn btn-primary btn-sm" type="button" data-toggle="publish" data-aid="' + esc(a.id) + '">Mark as published</button>');
+    btns.push('<button class="btn btn-primary btn-sm" type="button" data-toggle="publish" data-aid="' + esc(a.id) + '">' + (requiresPublicationReview(a) && !hasPublicationReview(a) ? 'Review for publishing' : 'Mark as published') + '</button>');
     btns.push(draftBtn);
     btns.push(fmtBtn);
     btns.push('<button class="btn btn-ghost btn-sm" type="button" data-update="unapprove" data-aid="' + esc(a.id) + '">Back to draft</button>');
@@ -1845,14 +1848,17 @@ function retestBlock(a) {
     '<div class="small muted">Before: ' + esc(named(b)) + '</div>' + verdict + '<ul class="checks">' + rows + '</ul></div>';
 }
 function publishForm(a) {
+  if (a.status === 'approved' && requiresPublicationReview(a) && !hasPublicationReview(a)) {
+    return '<div class="box" data-publish-review="' + esc(a.id) + '"><p><b>Website review</b></p><p class="small">Review the final content in Lofty before publishing. For an existing page, preserve its useful content and check the placement, headings, tables and links.</p><label class="small" style="display:flex;gap:8px;align-items:start"><input type="checkbox" data-publish-confirm> I reviewed the final content and verified its placement and formatting on the website.</label><div class="form-actions" style="margin-top:12px"><button class="btn btn-primary btn-sm" type="button" data-ready-save="' + esc(a.id) + '" disabled>Ready to publish</button><button class="btn btn-ghost btn-sm" type="button" data-close="' + esc(a.id) + '">Cancel</button></div></div>';
+  }
   var content = CONTENT_ACTIONS.indexOf(a.type) >= 0;
   var urlVal = a.published_url || a.target_url || '';
   var dateVal = a.published_at ? String(a.published_at).slice(0, 10) : todayLocal();
-  return '<div class="box" data-publish="' + esc(a.id) + '"><div class="form-grid">' +
+  return '<div class="box" data-publish="' + esc(a.id) + '">' + (a.status === 'approved' && requiresPublicationReview(a) ? '<p class="small"><b>Ready to publish.</b> Publish manually in Lofty, then record the live URL below.</p>' : '') + '<div class="form-grid">' +
     '<div class="form-group"><label>' + (content ? 'Live URL on your site' : 'Link (optional)') + '</label><input type="url" inputmode="url" data-pub="url" value="' + esc(urlVal) + '" placeholder="https://' + esc((state.biz && state.biz.website) || 'yoursite.com').replace(/^https?:\/\//, '') + '/..."></div>' +
     '<div class="form-group"><label>Date it went live</label><input type="date" data-pub="date" value="' + esc(dateVal) + '" max="' + esc(todayLocal()) + '"></div></div>' +
     '<p class="help" style="margin:0 0 12px">Local Signal saves today’s AI answers as the “before” and re-tests this question at 14, 30, 60 and 90 days.</p>' +
-    '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-pubsave="' + esc(a.id) + '">Save</button><button class="btn btn-ghost btn-sm" type="button" data-close="' + esc(a.id) + '">Cancel</button></div></div>';
+    '<div class="form-actions"><button class="btn btn-primary btn-sm" type="button" data-pubsave="' + esc(a.id) + '">' + (a.status === 'approved' ? 'Mark as published' : 'Save') + '</button><button class="btn btn-ghost btn-sm" type="button" data-close="' + esc(a.id) + '">Cancel</button></div></div>';
 }
 function doneForm(a) {
   var urlVal = a.published_url || a.target_url || '';
@@ -1915,6 +1921,17 @@ function bindActions(root) {
         toast('Writing the draft. It takes a minute or two.', 4000);
         await loadActions();
       } catch (e) { b.disabled = false; b.textContent = 'Generate draft'; fail('Could not start the draft: ')(e); }
+    });
+  });
+  root.querySelectorAll('[data-ready-save]').forEach(function (b) {
+    var id = b.dataset.readySave, box = root.querySelector('[data-publish-review="' + id + '"]'), check = box.querySelector('[data-publish-confirm]');
+    check.addEventListener('change', function () { b.disabled = !check.checked; });
+    b.addEventListener('click', async function () {
+      var a = (state.actions || []).find(function(x) { return x.id === id; });
+      if (!check.checked || !a || !a.draft) return;
+      b.disabled = true;
+      try { await api('action_update', null, { id: id, op: 'ready_to_publish', confirmed: true, draft_id: a.draft.id, expected_updated_at: a.draft.updated_at }); toast('Ready to publish. Publish manually in Lofty.'); await loadActions(); }
+      catch(e) { b.disabled = !check.checked; fail('Could not confirm website review: ')(e); }
     });
   });
   root.querySelectorAll('[data-pubsave]').forEach(function (b) {
@@ -2099,21 +2116,29 @@ function mdInline(s, preview) {
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, function (m, t, u) { return '<a href="' + u + '"' + (preview ? ' target="_blank" rel="noopener"' : '') + '>' + t + '</a>'; });
   return preview ? h.replace(/\[(add|verify)[^\]]*\]/gi, function (m) { return '<mark>' + m + '</mark>'; }) : h;
 }
-function mdToHtml(md, preview) {
+function mdToHtml(md, preview, lofty) {
   // Line-based so headings, lists and tables work with or without blank lines around them.
   var out = [], para = [], list = null, table = null;
   var flushPara = function () { if (para.length) { out.push('<p>' + mdInline(para.join('\n'), preview).replace(/\n/g, '<br>') + '</p>'); para = []; } };
   var flushList = function () { if (list) { out.push('<' + list.tag + '>' + list.items.map(function (li) { return '<li>' + mdInline(li, preview) + '</li>'; }).join('') + '</' + list.tag + '>'); list = null; } };
   var cells = function (l) { return l.replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); }); };
   var flushTable = function () {
-    if (table) out.push('<table>' + table.map(function (l, i) { return '<tr>' + cells(l).map(function (c) { return i === 0 ? '<th>' + mdInline(c, preview) + '</th>' : '<td>' + mdInline(c, preview) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>');
+    if (table) {
+      var border = lofty ? ' style="border:1px solid #bbb;padding:8px;text-align:left;vertical-align:top;overflow-wrap:anywhere;"' : '';
+      var tableAttrs = lofty ? ' style="width:100%;border-collapse:collapse;table-layout:auto;"' : '';
+      var rows = table.map(function (l, i) {
+        var tag = i === 0 ? 'th' : 'td';
+        return '<tr>' + cells(l).map(function (c) { return '<' + tag + (i === 0 ? ' scope="col"' : '') + border + '>' + mdInline(c, preview) + '</' + tag + '>'; }).join('') + '</tr>';
+      });
+      out.push('<table' + tableAttrs + '><thead>' + rows[0] + '</thead>' + (rows.length > 1 ? '<tbody>' + rows.slice(1).join('') + '</tbody>' : '') + '</table>');
+    }
     table = null;
   };
   var flushAll = function () { flushPara(); flushList(); flushTable(); };
   String(md || '').replace(/\r/g, '').split('\n').forEach(function (raw) {
     var l = raw.trim();
     if (!l) { flushAll(); return; }
-    var h = l.match(/^(#{1,4})\s+(.*)$/);
+    var h = l.match(/^(#{1,6})\s+(.*)$/);
     if (h) { flushAll(); out.push('<h' + h[1].length + '>' + mdInline(h[2], preview) + '</h' + h[1].length + '>'); return; }
     if (/^\|/.test(l)) { flushPara(); flushList(); if (!/^\|\s*:?-{2,}/.test(l)) (table = table || []).push(l); return; }
     var ul = l.match(/^[-*]\s+(.*)$/), ol = l.match(/^\d+[.)]\s+(.*)$/);
@@ -2129,6 +2154,34 @@ function mdToHtml(md, preview) {
   });
   flushAll();
   return out.join('\n');
+}
+// Lofty's blog title and JSON-LD have separate fields. Copy only safe, formatted body HTML.
+function loftyBodyHtml(c, asSection) {
+  var md = String(c.body_markdown || '');
+  var title = String(c.title || '').trim();
+  var first = md.match(/^\s*#{1,6}\s+([^\r\n]+)(?:\r?\n|$)/);
+  if (first && first[1].trim() === title) md = md.slice(first[0].length);
+  md = md.replace(/^(#{1,6})(\s+.*)$/gm, function (_, hashes, rest) {
+    var level = asSection ? Math.min(6, Math.max(3, hashes.length + 1)) : Math.max(2, hashes.length);
+    return '#'.repeat(level) + rest;
+  });
+  return (asSection && title ? '<h2>' + mdInline(title, false) + '</h2>\n' : '') + mdToHtml(md, false, true);
+}
+function copyLofty(c, asSection, sourceOnly) {
+  var html = loftyBodyHtml(c, asSection);
+  if (!html.trim()) { toast('No article body to copy.'); return; }
+  var sourceMessage = 'HTML source copied. In Lofty, open Source code, paste, then Save.';
+  var fallback = function () { copyText(html, sourceMessage); };
+  if (sourceOnly) { fallback(); return; }
+  // A real text/html clipboard item is required for TinyMCE to preserve formatting.
+  // Do not include JSON-LD scripts, dashboard controls, or a second blog title.
+  try {
+    if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+      var plain = (asSection && c.title ? c.title + '\n\n' : '') + String(c.body_markdown || '');
+      var item = new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([plain], {type:'text/plain'})});
+      navigator.clipboard.write([item]).then(function () { toast('Formatted article copied. Paste normally into Lofty’s blog content.'); }, fallback);
+    } else fallback();
+  } catch (e) { fallback(); }
 }
 function draftHtml(c) {
   var html = (c.title ? '<h1>' + mdInline(c.title, false) + '</h1>\n' : '') + mdToHtml(c.body_markdown, false);
@@ -2225,24 +2278,26 @@ function draftPanel(a, d) {
       (c.copy_blocks || []).map(function (b, i) { return '<div class="copyblock"><div class="row-between"><b class="small">' + esc(b.label) + '</b><button class="btn-link" type="button" data-copy="cb:' + i + '">Copy</button></div><pre>' + esc(b.text) + '</pre></div>'; }).join('');
   }
   var approve = a.status === 'drafted'
-    ? '<button class="btn btn-primary btn-sm" type="button" data-approve' + (qualityCanApprove(q) && !grading && !noteBusy && !state.edits[d.id] ? '' : ' disabled') + '>Approve</button>'
+    ? '<button class="btn btn-primary btn-sm" type="button" data-approve' + (qualityCanApprove(q) && !grading && !noteBusy && !state.edits[d.id] ? '' : ' disabled') + '>Approve Content</button>'
     : '';
-  var why = a.status === 'drafted' && !grading ? (state.edits[d.id] ? 'Save & re-check your edits to approve.' : q && q.needs_recheck ? 'Re-check the updated draft before approving.' : q && !qualityCanApprove(q) ? 'Approve unlocks at 95/100 or higher with every required check passed.' : '') : '';
+  var why = a.status === 'drafted' && !grading ? (state.edits[d.id] ? 'Save & re-check your edits to approve.' : q && q.needs_recheck ? 'Re-check the updated draft before approving.' : q && !qualityCanApprove(q) ? 'Approve Content unlocks at 95/100 or higher with every required editorial check passed. Website review is separate.' : '') : '';
   return '<div class="row-between"><div class="small muted">Draft v' + esc(d.version) + (d.model ? ' · written by ' + esc(d.model) : '') + ' · ' + esc(fmtDate(d.updated_at, true)) + '</div></div>' +
-    '<div style="margin-top:10px">' + qualityBlock(q, grading, a.status === 'drafted', noteBusy) + (noteBusy ? '<div class="small muted" role="status">Saving editor decisions…</div>' : '') + (q && q.needs_recheck && !grading ? '<div class="act-buttons"><button class="btn btn-primary btn-sm" type="button" data-checknow' + (noteBusy ? ' disabled' : '') + '>Re-check draft</button></div>' : '') + addedHtml(d) + (!q && !grading ? '<div class="act-buttons" style="margin-top:0"><button class="btn btn-primary btn-sm" type="button" data-checknow>Check this draft</button><span class="small muted">Checks facts, compliance and structure before you approve.</span></div>' : '') + '</div>' + tabs + main +
-    '<div class="act-buttons">' + approve + '<button class="btn btn-ghost btn-sm" type="button" data-copy="html">Copy HTML</button><button class="btn btn-ghost btn-sm" type="button" data-copy="md">Copy Markdown</button>' +
+    '<div style="margin-top:10px">' + qualityBlock(q, grading, a.status === 'drafted', noteBusy) + (noteBusy ? '<div class="small muted" role="status">Saving editor decisions…</div>' : '') + (q && (q.needs_recheck || legacyPublicationHold(q)) && !grading ? '<div class="act-buttons"><button class="btn btn-primary btn-sm" type="button" data-checknow' + (noteBusy ? ' disabled' : '') + '>Re-check draft</button></div>' : '') + addedHtml(d) + (!q && !grading ? '<div class="act-buttons" style="margin-top:0"><button class="btn btn-primary btn-sm" type="button" data-checknow>Check this draft</button><span class="small muted">Checks facts, compliance and structure before you approve.</span></div>' : '') + '</div>' + tabs + main +
+    '<div class="act-buttons">' + approve + (c.body_markdown ? '<button class="btn btn-primary btn-sm" type="button" data-copy="lofty">Copy for Lofty</button>' + (a.type === 'improve_article' ? '<button class="btn btn-ghost btn-sm" type="button" data-copy="lofty-section">Copy as section</button>' : '') + '<button class="btn btn-ghost btn-sm" type="button" data-copy="lofty-source">Copy Lofty source</button>' : '') + '<button class="btn btn-ghost btn-sm" type="button" data-copy="html">Copy HTML + schema</button><button class="btn btn-ghost btn-sm" type="button" data-copy="md">Copy Markdown</button>' +
+    (c.body_markdown ? '<span class="small muted">Lofty: paste normally into Blog Post Content; enter the title separately. For an existing article, use Copy as section to include a section heading. Source code is the fallback.</span>' : '') +
     (why ? '<span class="small muted">' + esc(why) + '</span>' : '') + '</div>';
 }
-function copyText(text) {
+function copyText(text, successMessage) {
+  successMessage = successMessage || 'Copied';
   var fallback = function () {
     var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
     var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
     document.body.removeChild(ta);
-    toast(ok ? 'Copied' : 'Couldn’t copy. Select the text and copy it yourself.');
+    toast(ok ? successMessage : 'Couldn’t copy. Select the text and copy it yourself.');
   };
   try {
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Copied'); }, fallback);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(successMessage); }, fallback);
     else fallback();
   } catch (e) { fallback(); }
 }
@@ -2271,13 +2326,14 @@ function bindDraftPanel(el, a, d) {
   var ap = el.querySelector('[data-approve]');
   if (ap) ap.addEventListener('click', async function () {
     ap.disabled = true;
-    try { await api('action_update', null, { id: a.id, op: 'approve' }); toast('Approved. Publish it on your site, then mark it published.', 5000); state.actOpen[a.id] = 'publish'; await loadActions(); refreshOverview().catch(function () {}); }
+    try { await api('action_update', null, { id: a.id, op: 'approve' }); toast('Content approved. Review the final website content before marking published.', 5000); state.actOpen[a.id] = 'draft'; await loadActions(); refreshOverview().catch(function () {}); }
     catch (e) { ap.disabled = false; fail('Could not approve: ')(e); }
   });
   el.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {
       var c = contentWithEdits(d), k = b.dataset.copy;
-      if (k === 'html') copyText(draftHtml(c));
+      if (k === 'lofty' || k === 'lofty-section' || k === 'lofty-source') copyLofty(c, k === 'lofty-section', k === 'lofty-source');
+      else if (k === 'html') copyText(draftHtml(c));
       else if (k === 'md') copyText(draftMarkdown(c));
       else if (k.indexOf('cb:') === 0) copyText(((c.copy_blocks || [])[Number(k.slice(3))] || {}).text || '');
     });
