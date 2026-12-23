@@ -547,6 +547,15 @@ textarea { resize: vertical; min-height: 76px; }
 #kb-root .ql-snow .ql-tooltip { background: var(--bg-raised); color: var(--fg); border-color: var(--border); box-shadow: var(--shadow); z-index: 5; }
 #kb-root .ql-snow .ql-tooltip input[type=text] { background: var(--bg-input); color: var(--fg); border-color: var(--border); }
 #kb-root .ql-snow a { color: var(--accent); }
+  .quality-compare { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:10px; }
+  .quality-compare-cell { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:10px; overflow-wrap:anywhere; display:flex; flex-direction:column; gap:4px; }
+  .quality-compare-cell strong { font-size:22px; font-variant-numeric:tabular-nums; }
+  @media(max-width:520px) { .quality-compare { grid-template-columns:1fr; } }
+  .perf-table-wrap{width:100%;overflow:auto;max-height:460px;margin-top:10px}
+  .perf-table{width:100%;border-collapse:collapse;font-size:13px}
+  .perf-table th,.perf-table td{padding:8px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+  .perf-table th:first-child,.perf-table td:first-child{text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:180px;max-width:420px}
+  .perf-table th{position:sticky;top:0;background:var(--surface)}
 </style>
 </head>
 <body>
@@ -582,6 +591,7 @@ textarea { resize: vertical; min-height: 76px; }
 
   <div class="tabs" role="tablist">
     <button class="tab active" data-tab="overview" role="tab" type="button">Overview</button>
+    <button class="tab" data-tab="performance" role="tab" type="button">Performance</button>
     <button class="tab" data-tab="prompts" role="tab" type="button">Prompts</button>
     <button class="tab" data-tab="actions" role="tab" type="button">Actions</button>
     <button class="tab" data-tab="competitors" role="tab" type="button">Competitors</button>
@@ -589,6 +599,7 @@ textarea { resize: vertical; min-height: 76px; }
     <button class="tab" data-tab="settings" role="tab" type="button">Settings</button>
   </div>
 
+  <div class="panel" id="panel-performance"><div class="row-between"><h2>Website performance</h2><button class="btn btn-ghost btn-sm" type="button" id="perf-refresh">Refresh saved data</button></div><div id="performance-results" role="status">Select a business.</div></div>
   <!-- ===== Overview ===== -->
   <div class="panel active" id="panel-overview">
     <div id="ov-empty" class="card empty" hidden>
@@ -987,6 +998,7 @@ function showTab(name) {
   sset(TAB_KEY, name);
   if (name === 'overview' && state.ov) renderTrend(state.ov.trend || []);
   if (name === 'competitors') loadCompetitors();
+  if (name === 'performance') loadPerformance();
 }
 var resizeT = null;
 window.addEventListener('resize', function () { clearTimeout(resizeT); resizeT = setTimeout(function () { if (state.ov) renderTrend(state.ov.trend || []); }, 200); });
@@ -1020,6 +1032,7 @@ async function loadAll() {
   state.actions = res[3].data || [];
   renderBusiness(); renderMarkets(); renderOverview(); loadBrief(); renderPrompts(); renderCompetitors(); renderSchedule(); renderKeys(res[2].data || []); renderSite(); renderActions(); syncActionPoll();
   loadKb();
+  if ($('panel-performance').classList.contains('active')) loadPerformance();
   if (state.ov.running && !pollTimer) startPolling(state.ov.running.id, true);
 }
 function renderNoBusiness() {
@@ -1029,6 +1042,69 @@ function renderNoBusiness() {
   $('prompt-list').innerHTML = '<div class="empty">Add your business first.</div>';
 }
 
+// Read only. Scope on the server; discard a response from a business switched mid-request.
+async function loadPerformance() {
+  var panel = $('performance-results'), biz = state.bizId;
+  if (!biz) { panel.textContent = 'Select a business.'; return; }
+  panel.textContent = 'Loading saved performance snapshots…';
+  try {
+    var r = await api('search_performance', {business_id:biz});
+    if (state.bizId !== biz) return;
+    renderPerformance(r.data || [], r.inventory || []);
+  } catch(e) {
+    if (state.bizId === biz) panel.textContent = 'Performance unavailable. ' + e.message;
+  }
+}
+function renderPerformance(snapshots, inventory) {
+  var panel = $('performance-results');
+  var snap = function(dim) { return snapshots.filter(function(s){return s.provider === 'gsc' && s.dimension === dim;})[0]; };
+  var total = snap('site'), pages = snap('page'), queries = snap('query');
+  var rows = total && total.rows || [], curr = rows[0] || {}, prior = rows[1] || {};
+  function number(n, digits) { return typeof n === 'number' && isFinite(n) ? n.toLocaleString(undefined,{maximumFractionDigits: digits || 0}) : '—'; }
+  function metric(k, label, ratio) {
+    var value=curr[k], old=prior[k];
+    if (ratio && typeof value !== 'number') return '<div class="quality-compare-cell">'+esc(label)+': —</div>';
+    return '<div class="quality-compare-cell"><span class="small muted">' + esc(label) + '</span><strong>' + esc(ratio ? number(value*100,2) + '%' : number(value,k==='position'?2:0)) + '</strong><span class="small muted">Previous: ' + esc(ratio ? number(old*100,2) + '%' : number(old,k==='position'?2:0)) + '</span></div>';
+  }
+  function table(snapshot, dim) {
+    if (!snapshot) return '<p class="muted">No saved ' + esc(dim) + ' report.</p>';
+    return '<p class="small muted">' + esc(snapshot.start_date+' – '+snapshot.end_date+' · '+snapshot.scope+' · '+snapshot.rows.length+' rows') + '</p><label class="small">Filter ' + esc(dim) + ' <input class="input" type="search" data-perf-filter="' + dim + '" placeholder="Search…"></label><div class="perf-table-wrap"><table class="perf-table"><thead><tr><th>' + esc(dim==='page'?'Page':'Query') + '</th><th>Clicks</th><th>Impressions</th><th>CTR</th><th>Position</th></tr></thead><tbody data-perf-rows="'+dim+'">' + snapshot.rows.map(function(row) {
+      return '<tr><td>'+esc(row[dim])+'</td><td>'+esc(number(row.clicks))+'</td><td>'+esc(number(row.impressions))+'</td><td>'+esc(number(row.ctr*100,2))+'%</td><td>'+esc(number(row.position,2))+'</td></tr>';
+    }).join('')+'</tbody></table></div>';
+  }
+  // A saved realtime event report is evidence of collection, not a historical traffic trend.
+  var ga = snapshots.filter(function(x){return x.provider==='ga4' && x.dimension==='site';}).sort(function(a,b){return Number(a.scope==='realtime_30m_events')-Number(b.scope==='realtime_30m_events');});
+  function gaCard(ga) {
+    if (!ga) return '<p class="muted">No saved Analytics report for this business.</p>';
+    var a=Array.isArray(ga.rows)?ga.rows:[];
+    var intro='<p class="small muted">'+esc('Property '+ga.property+' · '+ga.scope+' · saved '+fmtDate(ga.imported_at,true))+'</p>';
+    if (ga.scope==='realtime_30m_events') {
+      var counts=Object.create(null); a.forEach(function(r){if(typeof r.eventName==='string' && typeof r.eventCount==='number' && isFinite(r.eventCount)) counts[r.eventName]=r.eventCount;});
+      var keys=[['page_view','Page views'],['session_start','Session starts'],['first_visit','First visits'],['user_engagement','Engagement events']];
+      return intro+'<p class="small muted">Last 30 minutes at the time of the saved report; includes setup/test visits. Not a historical baseline or live counter.</p><div class="quality-compare">'+keys.map(function(k){return '<div class="quality-compare-cell"><span class="small muted">'+esc(k[1])+'</span><strong>'+esc(number(counts[k[0]]))+'</strong></div>';}).join('')+'</div>';
+    }
+    var row=a[0]||{};
+    return intro+'<p class="small muted">'+esc(ga.start_date+' – '+ga.end_date)+'</p><div class="quality-compare">'+[['sessions','Sessions'],['activeUsers','Active users'],['screenPageViews','Page views'],['keyEvents','Key events']].map(function(k){return '<div class="quality-compare-cell"><span class="small muted">'+esc(k[1])+'</span><strong>'+esc(number(row[k[0]]))+'</strong></div>';}).join('')+'</div>';
+  }
+  var coverage = {full:0,partial:0,error:0,other:0};
+  inventory.forEach(function(p){
+    var full=p.status==='ok' && p.read_source==='server' && p.word_count>=30 && !p.error;
+    coverage[full?'full':p.status==='error'?'error':p.status==='ok'?'partial':'other']++;
+  });
+  panel.innerHTML = '<div class="card"><h3>Google search performance</h3>' + (total ? '<p class="small muted">'+esc(total.property+' · '+(curr.date_period || total.start_date+' – '+total.end_date)+' · saved '+fmtDate(total.imported_at,true))+'</p><div class="quality-compare">'+metric('clicks','Clicks')+metric('impressions','Impressions')+metric('ctr','CTR',true)+metric('position','Average position (lower is better)')+'</div>' : '<p>No saved Search Console report for this business.</p>') + '</div>' +
+    '<div class="card"><h3>Page read coverage</h3><div class="quality-compare">'+[['Full server read',coverage.full],['Partial or historical only',coverage.partial],['Fetch errors',coverage.error],['Other / skipped / pending',coverage.other]].map(function(x){return '<div class="quality-compare-cell"><span class="small muted">'+esc(x[0])+'</span><strong>'+esc(x[1])+'</strong></div>';}).join('')+'</div><p class="small muted">A fetch error is not proof a page is broken or unindexed. A cached heading-only record is not a full content read.</p></div>' +
+    '<div class="card"><h3>Page performance</h3>'+table(pages,'page')+'<p class="small muted">Pages not returned in this sample have unknown metrics, not zero. Use the exact URL to match a recommendation.</p></div>'+
+    '<div class="card"><h3>Search query opportunities</h3>'+table(queries,'query')+'<p class="small muted">Search Console omits anonymized queries. These are directional keyword opportunities, not competitor rankings.</p></div>'+
+    '<div class="card"><h3>Google Analytics</h3>'+ (ga.length ? ga.map(gaCard).join('<hr>') : gaCard(null)) +'</div><div class="card"><h3>Local map rankings</h3><p class="muted">No geo-grid report imported for this business. Connect an authorized geographic rank-data provider before reporting results.</p></div>';
+  panel.querySelectorAll('[data-perf-filter]').forEach(function(input) {
+    input.addEventListener('input',function(){
+      var filter=input.value.trim().toLowerCase();
+      panel.querySelectorAll('[data-perf-rows="'+input.dataset.perfFilter+'"] tr').forEach(function(tr){tr.hidden=!tr.cells[0].textContent.toLowerCase().includes(filter);});
+    });
+  });
+}
+
+$('perf-refresh').addEventListener('click',loadPerformance);
 /* ---------- overview ---------- */
 function renderOverview() {
   var ov = state.ov || {}, latest = ov.latest, prev = ov.previous, cov = ov.coverage || {};
@@ -1678,11 +1754,24 @@ function statusTag(a) {
   var m = { recommended: ['To do', ''], drafting: ['Writing…', 't1'], drafted: ['Draft ready', 't1'], approved: ['Approved', 'ok'], published: ['Published', 'ok'], retesting: ['Re-testing', 'ok'], improved: ['Visibility up', 'ok'], no_change: ['No change yet', 'warn'], dismissed: ['Dismissed', ''] }[a.status] || [a.status, ''];
   return '<span class="chip ' + m[1] + '">' + esc(m[0]) + '</span>';
 }
+function qualityScoreValid(n) { return typeof n === 'number' && isFinite(n) && n >= 0 && n <= 100; }
+function qualityCanApprove(q) { return q && q.ready && !q.needs_recheck && qualityScoreValid(q.score) && q.score >= 95 && (q.checks || []).length > 0 && q.checks.every(function(c) { return !c.required || c.pass === true; }); }
+function qualityComparisonHtml(q) {
+  if (!q || !qualityScoreValid(q.score)) return '';
+  var before = qualityScoreValid(q.baseline_score) ? q.baseline_score : null;
+  var delta = before === null ? null : q.score - before;
+  function cell(label, val, caption) { return '<div class="quality-compare-cell"><span class="small muted">' + esc(label) + '</span><strong>' + esc(val) + '</strong><span class="small muted">' + esc(caption) + '</span></div>'; }
+  return '<div class="quality-compare">' +
+    cell('Original score', before === null ? '—' : before + '/100', before === null ? 'First check not saved' : 'Draft v' + (q.baseline_version || 1)) +
+    cell(q.needs_recheck ? 'Last reviewed score' : 'Current score', q.score + '/100', delta === null ? 'Quality rubric' : (delta > 0 ? '+' : '') + delta + ' points vs original') +
+    cell('If all checks pass', '100/100', 'Conditional target · minimum 95') + '</div>' +
+    '<p class="small muted" style="margin:6px 0 12px">' + esc(q.review_method || 'Scores measure content quality, not rankings or visibility.') + ' ' + esc(q.projection_note || 'The target is not a verified score until the revised draft is checked.') + '</p>';
+}
 function qualityChip(q) {
   if (!q) return '';
   if (q.needs_recheck) return '<span class="chip warn">Re-check required</span>';
   var failing = (q.checks || []).filter(function (c) { return c.required && !c.pass; }).length;
-  return q.ready ? '<span class="chip ok">Score ' + q.score + ' · ready</span>' : '<span class="chip no">Score ' + q.score + ' · ' + failing + ' to fix</span>';
+  return qualityCanApprove(q) ? '<span class="chip ok">Score ' + esc(q.score) + ' · ready</span>' : '<span class="chip no">Score ' + esc(q.score) + ' · ' + (failing ? failing + ' required to fix' : 'below target') + '</span>';
 }
 function actionCard(a, hostSid) {
   var d = a.draft, open = state.actOpen[a.id];
@@ -2058,7 +2147,7 @@ function qualityBlock(q, grading, editable, busy) {
   var controls = editable ? '<div class="small muted" style="margin:6px 0">Approve applies a suggested change to the saved draft. Decline dismisses it. Older notes may use your existing AI editor.</div>' : '';
   var checks = (q.checks || []).slice().sort(function (x, y) { var r = function (c) { return c.pass ? 2 : c.required ? 0 : 1; }; return r(x) - r(y); });
   return '<div class="row-between"><div><span class="qscore">' + esc(q.score) + '</span><span class="small muted"> / 100 quality</span></div>' + qualityChip(q) + '</div>' +
-    '<ul class="checks">' + checks.map(function (c) {
+    qualityComparisonHtml(q) + '<ul class="checks">' + checks.map(function (c) {
       var cls = c.pass ? 'pass' : c.required ? 'fail' : 'soft';
       return '<li class="' + cls + '"><span class="mark">' + (c.pass ? '✓' : c.required ? '✗' : '!') + '</span><span><b>' + esc(c.label) + '</b>' + (c.required ? '' : ' <span class="muted">(nice to have)</span>') + (c.note ? '<span class="muted">: ' + esc(c.note) + '</span>' : '') + '</span></li>';
     }).join('') + '</ul>' +
@@ -2136,9 +2225,9 @@ function draftPanel(a, d) {
       (c.copy_blocks || []).map(function (b, i) { return '<div class="copyblock"><div class="row-between"><b class="small">' + esc(b.label) + '</b><button class="btn-link" type="button" data-copy="cb:' + i + '">Copy</button></div><pre>' + esc(b.text) + '</pre></div>'; }).join('');
   }
   var approve = a.status === 'drafted'
-    ? '<button class="btn btn-primary btn-sm" type="button" data-approve' + (q && q.ready && !grading && !noteBusy && !state.edits[d.id] ? '' : ' disabled') + '>Approve</button>'
+    ? '<button class="btn btn-primary btn-sm" type="button" data-approve' + (qualityCanApprove(q) && !grading && !noteBusy && !state.edits[d.id] ? '' : ' disabled') + '>Approve</button>'
     : '';
-  var why = a.status === 'drafted' && !grading ? (state.edits[d.id] ? 'Save & re-check your edits to approve.' : q && q.needs_recheck ? 'Re-check the updated draft before approving.' : q && !q.ready ? 'Approve unlocks when every required check passes.' : '') : '';
+  var why = a.status === 'drafted' && !grading ? (state.edits[d.id] ? 'Save & re-check your edits to approve.' : q && q.needs_recheck ? 'Re-check the updated draft before approving.' : q && !qualityCanApprove(q) ? 'Approve unlocks at 95/100 or higher with every required check passed.' : '') : '';
   return '<div class="row-between"><div class="small muted">Draft v' + esc(d.version) + (d.model ? ' · written by ' + esc(d.model) : '') + ' · ' + esc(fmtDate(d.updated_at, true)) + '</div></div>' +
     '<div style="margin-top:10px">' + qualityBlock(q, grading, a.status === 'drafted', noteBusy) + (noteBusy ? '<div class="small muted" role="status">Saving editor decisions…</div>' : '') + (q && q.needs_recheck && !grading ? '<div class="act-buttons"><button class="btn btn-primary btn-sm" type="button" data-checknow' + (noteBusy ? ' disabled' : '') + '>Re-check draft</button></div>' : '') + addedHtml(d) + (!q && !grading ? '<div class="act-buttons" style="margin-top:0"><button class="btn btn-primary btn-sm" type="button" data-checknow>Check this draft</button><span class="small muted">Checks facts, compliance and structure before you approve.</span></div>' : '') + '</div>' + tabs + main +
     '<div class="act-buttons">' + approve + '<button class="btn btn-ghost btn-sm" type="button" data-copy="html">Copy HTML</button><button class="btn btn-ghost btn-sm" type="button" data-copy="md">Copy Markdown</button>' +
