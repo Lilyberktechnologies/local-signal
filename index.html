@@ -2099,21 +2099,29 @@ function mdInline(s, preview) {
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, function (m, t, u) { return '<a href="' + u + '"' + (preview ? ' target="_blank" rel="noopener"' : '') + '>' + t + '</a>'; });
   return preview ? h.replace(/\[(add|verify)[^\]]*\]/gi, function (m) { return '<mark>' + m + '</mark>'; }) : h;
 }
-function mdToHtml(md, preview) {
+function mdToHtml(md, preview, lofty) {
   // Line-based so headings, lists and tables work with or without blank lines around them.
   var out = [], para = [], list = null, table = null;
   var flushPara = function () { if (para.length) { out.push('<p>' + mdInline(para.join('\n'), preview).replace(/\n/g, '<br>') + '</p>'); para = []; } };
   var flushList = function () { if (list) { out.push('<' + list.tag + '>' + list.items.map(function (li) { return '<li>' + mdInline(li, preview) + '</li>'; }).join('') + '</' + list.tag + '>'); list = null; } };
   var cells = function (l) { return l.replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); }); };
   var flushTable = function () {
-    if (table) out.push('<table>' + table.map(function (l, i) { return '<tr>' + cells(l).map(function (c) { return i === 0 ? '<th>' + mdInline(c, preview) + '</th>' : '<td>' + mdInline(c, preview) + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>');
+    if (table) {
+      var border = lofty ? ' style="border:1px solid #bbb;padding:8px;text-align:left;vertical-align:top;overflow-wrap:anywhere;"' : '';
+      var tableAttrs = lofty ? ' style="width:100%;border-collapse:collapse;table-layout:auto;"' : '';
+      var rows = table.map(function (l, i) {
+        var tag = i === 0 ? 'th' : 'td';
+        return '<tr>' + cells(l).map(function (c) { return '<' + tag + (i === 0 ? ' scope="col"' : '') + border + '>' + mdInline(c, preview) + '</' + tag + '>'; }).join('') + '</tr>';
+      });
+      out.push('<table' + tableAttrs + '><thead>' + rows[0] + '</thead>' + (rows.length > 1 ? '<tbody>' + rows.slice(1).join('') + '</tbody>' : '') + '</table>');
+    }
     table = null;
   };
   var flushAll = function () { flushPara(); flushList(); flushTable(); };
   String(md || '').replace(/\r/g, '').split('\n').forEach(function (raw) {
     var l = raw.trim();
     if (!l) { flushAll(); return; }
-    var h = l.match(/^(#{1,4})\s+(.*)$/);
+    var h = l.match(/^(#{1,6})\s+(.*)$/);
     if (h) { flushAll(); out.push('<h' + h[1].length + '>' + mdInline(h[2], preview) + '</h' + h[1].length + '>'); return; }
     if (/^\|/.test(l)) { flushPara(); flushList(); if (!/^\|\s*:?-{2,}/.test(l)) (table = table || []).push(l); return; }
     var ul = l.match(/^[-*]\s+(.*)$/), ol = l.match(/^\d+[.)]\s+(.*)$/);
@@ -2129,6 +2137,34 @@ function mdToHtml(md, preview) {
   });
   flushAll();
   return out.join('\n');
+}
+// Lofty's blog title and JSON-LD have separate fields. Copy only safe, formatted body HTML.
+function loftyBodyHtml(c, asSection) {
+  var md = String(c.body_markdown || '');
+  var title = String(c.title || '').trim();
+  var first = md.match(/^\s*#{1,6}\s+([^\r\n]+)(?:\r?\n|$)/);
+  if (first && first[1].trim() === title) md = md.slice(first[0].length);
+  md = md.replace(/^(#{1,6})(\s+.*)$/gm, function (_, hashes, rest) {
+    var level = asSection ? Math.min(6, Math.max(3, hashes.length + 1)) : Math.max(2, hashes.length);
+    return '#'.repeat(level) + rest;
+  });
+  return (asSection && title ? '<h2>' + mdInline(title, false) + '</h2>\n' : '') + mdToHtml(md, false, true);
+}
+function copyLofty(c, asSection, sourceOnly) {
+  var html = loftyBodyHtml(c, asSection);
+  if (!html.trim()) { toast('No article body to copy.'); return; }
+  var sourceMessage = 'HTML source copied. In Lofty, open Source code, paste, then Save.';
+  var fallback = function () { copyText(html, sourceMessage); };
+  if (sourceOnly) { fallback(); return; }
+  // A real text/html clipboard item is required for TinyMCE to preserve formatting.
+  // Do not include JSON-LD scripts, dashboard controls, or a second blog title.
+  try {
+    if (navigator.clipboard && navigator.clipboard.write && typeof ClipboardItem !== 'undefined') {
+      var plain = (asSection && c.title ? c.title + '\n\n' : '') + String(c.body_markdown || '');
+      var item = new ClipboardItem({'text/html': new Blob([html], {type:'text/html'}), 'text/plain': new Blob([plain], {type:'text/plain'})});
+      navigator.clipboard.write([item]).then(function () { toast('Formatted article copied. Paste normally into Lofty’s blog content.'); }, fallback);
+    } else fallback();
+  } catch (e) { fallback(); }
 }
 function draftHtml(c) {
   var html = (c.title ? '<h1>' + mdInline(c.title, false) + '</h1>\n' : '') + mdToHtml(c.body_markdown, false);
@@ -2230,19 +2266,21 @@ function draftPanel(a, d) {
   var why = a.status === 'drafted' && !grading ? (state.edits[d.id] ? 'Save & re-check your edits to approve.' : q && q.needs_recheck ? 'Re-check the updated draft before approving.' : q && !qualityCanApprove(q) ? 'Approve unlocks at 95/100 or higher with every required check passed.' : '') : '';
   return '<div class="row-between"><div class="small muted">Draft v' + esc(d.version) + (d.model ? ' · written by ' + esc(d.model) : '') + ' · ' + esc(fmtDate(d.updated_at, true)) + '</div></div>' +
     '<div style="margin-top:10px">' + qualityBlock(q, grading, a.status === 'drafted', noteBusy) + (noteBusy ? '<div class="small muted" role="status">Saving editor decisions…</div>' : '') + (q && q.needs_recheck && !grading ? '<div class="act-buttons"><button class="btn btn-primary btn-sm" type="button" data-checknow' + (noteBusy ? ' disabled' : '') + '>Re-check draft</button></div>' : '') + addedHtml(d) + (!q && !grading ? '<div class="act-buttons" style="margin-top:0"><button class="btn btn-primary btn-sm" type="button" data-checknow>Check this draft</button><span class="small muted">Checks facts, compliance and structure before you approve.</span></div>' : '') + '</div>' + tabs + main +
-    '<div class="act-buttons">' + approve + '<button class="btn btn-ghost btn-sm" type="button" data-copy="html">Copy HTML</button><button class="btn btn-ghost btn-sm" type="button" data-copy="md">Copy Markdown</button>' +
+    '<div class="act-buttons">' + approve + (c.body_markdown ? '<button class="btn btn-primary btn-sm" type="button" data-copy="lofty">Copy for Lofty</button>' + (a.type === 'improve_article' ? '<button class="btn btn-ghost btn-sm" type="button" data-copy="lofty-section">Copy as section</button>' : '') + '<button class="btn btn-ghost btn-sm" type="button" data-copy="lofty-source">Copy Lofty source</button>' : '') + '<button class="btn btn-ghost btn-sm" type="button" data-copy="html">Copy HTML + schema</button><button class="btn btn-ghost btn-sm" type="button" data-copy="md">Copy Markdown</button>' +
+    (c.body_markdown ? '<span class="small muted">Lofty: paste normally into Blog Post Content; enter the title separately. For an existing article, use Copy as section to include a section heading. Source code is the fallback.</span>' : '') +
     (why ? '<span class="small muted">' + esc(why) + '</span>' : '') + '</div>';
 }
-function copyText(text) {
+function copyText(text, successMessage) {
+  successMessage = successMessage || 'Copied';
   var fallback = function () {
     var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
     var ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
     document.body.removeChild(ta);
-    toast(ok ? 'Copied' : 'Couldn’t copy. Select the text and copy it yourself.');
+    toast(ok ? successMessage : 'Couldn’t copy. Select the text and copy it yourself.');
   };
   try {
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Copied'); }, fallback);
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast(successMessage); }, fallback);
     else fallback();
   } catch (e) { fallback(); }
 }
@@ -2277,7 +2315,8 @@ function bindDraftPanel(el, a, d) {
   el.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () {
       var c = contentWithEdits(d), k = b.dataset.copy;
-      if (k === 'html') copyText(draftHtml(c));
+      if (k === 'lofty' || k === 'lofty-section' || k === 'lofty-source') copyLofty(c, k === 'lofty-section', k === 'lofty-source');
+      else if (k === 'html') copyText(draftHtml(c));
       else if (k === 'md') copyText(draftMarkdown(c));
       else if (k.indexOf('cb:') === 0) copyText(((c.copy_blocks || [])[Number(k.slice(3))] || {}).text || '');
     });
